@@ -1,0 +1,11 @@
+{
+  "name": "اسأل واستشير — سؤال ديني وتفسير أحلام",
+  "short_name": "اسأل واستشير",
+  "description": "جواب ديني بدليله من القرآن والسنة وفتوى معتمدة، وتفسير الأحلام من كتب التعبير المعتمدة.",
+  "lang": "ar", "dir": "rtl", "start_url": "./", "scope": "./",
+  "display": "standalone", "background_color": "#faf7f0", "theme_color": "#0e4d3a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

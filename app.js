@@ -232,7 +232,6 @@ function morphs(word) {
   add(w.replace(/(ات|ون|ين|ان|تين)$/, ''));
   add(w.replace(/(ات|ون|ين)$/, 'ة'));
   add(w.replace(/ة$/, ''));
-  add(w.replace(/^(ت|ي|ن|أ|ا)(?=[\u0600-\u06FF]{3})/, ''));
   return [...out];
 }
 function findSymbols(text) {
@@ -244,7 +243,7 @@ function findSymbols(text) {
     const k = stripAl(it.key);
     if (k.length < 2) continue;
     const forms = morphs(it.d.sym);
-    if (forms.some(f => words.has(f) || (f.length >= 4 && t.includes(' ' + f)))) push(it);
+    if (forms.some(f => words.has(f))) push(it);
   }
   for (const w of words) {
     if (SYN[w]) { const hit = state.dIndex.find(x => stripAl(x.key) === SYN[w]); push(hit); }

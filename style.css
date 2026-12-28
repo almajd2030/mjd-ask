@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Scheherazade+New:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap');
 :root{
   --bg:#080d0b; --surface:#0f1614; --surface-2:#121a16; --line:#1f2b25; --line-2:#2a3a32;
   --gold:#c9a227; --gold-soft:#e9d9a8; --green:#12332a; --ink:#f2ecdf; --muted:#8f8672; --dim:#6f6759;
@@ -171,3 +173,16 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 /* quran typeface */
 .verse .txt,.ayah p,.ayah-mini,.hero .hverse{font-family:"Amiri Quran","Reem Kufi",serif;letter-spacing:0}
 .hero .hverse{font-size:23px;line-height:2.2}
+
+/* Quran typography: real spaces, right aligned, no justification */
+.verse .txt,.ayah p,.ayah-mini,.hero .hverse{
+  font-family:"Scheherazade New","Amiri Quran",serif !important;
+  word-spacing:.24em !important; letter-spacing:0 !important;
+  text-align:right !important; text-justify:none !important;
+  line-height:2.35 !important;
+}
+.verse .txt{font-size:24px !important}
+.ayah p{font-size:24px !important}
+.ayah-mini{font-size:21px !important}
+.hero .hverse{font-size:26px !important;line-height:2.25 !important}
+.verse{text-align:right}

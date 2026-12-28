@@ -191,3 +191,11 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .sym-card .txt{color:#e8e1cf !important}
 details .txt{color:#ddd5c2 !important}
 .intro{color:#e9e2d0 !important;font-size:13.2px !important}
+
+/* hero: verse centred in the card, entry tiles are the only buttons */
+.hero{display:flex !important;flex-direction:column;justify-content:center;align-items:center;
+  min-height:272px;padding:32px 22px 30px !important;text-align:center}
+.hero .kicker{margin-bottom:18px}
+.hero .hverse{width:100%;max-width:32ch;margin:0 auto !important;padding:0 !important;text-align:right !important}
+.hero .href{text-align:center;width:100%;margin-top:16px}
+.hero .hactions{display:none !important}

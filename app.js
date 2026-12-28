@@ -151,70 +151,184 @@ function viewAnswer(id) {
   window.scrollTo(0, 0);
 }
 
-/* ---------- الأحلام ---------- */
+/* ---------- الأحلام: مفسّر سردي ---------- */
+let picks = [];      // رموز الحلم المختارة
+let dreamText = '';
+
+const PLAIN = {
+  'ماء': 'الماء في الحلم غالبًا حياة ورزق وخير، وصفاؤه صفاء الحال، وكدره تعب أو قلق.',
+  'بحر': 'البحر دنيا واسعة فيها رزق وخوف، والنجاة منه نجاة من همّ كبير.',
+  'نهر': 'النهر رزق يجري وسعة في العيش، وجريانه القوي قد يعني همًّا يمرّ.',
+  'مطر': 'المطر رحمة وخير وفرج بعد ضيق.',
+  'نار': 'النار قد تكون فتنة أو سلطانًا أو مرضًا، وقد تكون نورًا وهداية بحسب حالها.',
+  'ثعبان': 'الثعبان عدوّ يظهر لك، وقوّته على قدر حجمه في الحلم.',
+  'حية': 'الحيّة عدوّ قريب أو مال، ولدغها أذى من عدوّ.',
+  'خيل': 'الخيل عزّ وقوّة وسلطان، وسرعة الخيل سرعة في أمرك.',
+  'حصان': 'الحصان عزّ وقوّة ومنصب، وركوبه نيل مرتبة.',
+  'كلب': 'الكلب عدوّ ضعيف أو تابع، ونباحه كلام فيك.',
+  'هر': 'الهرّ خادم أو لصّ صغير أو امرأة، ولطفه لطف في العيش.',
+  'طير': 'الطير رزق وسفر وأخبار، والطيران صعود وفرج.',
+  'شجر': 'الشجر رجال وأهل، وثمره أثرهم، واليابس منه ضعف.',
+  'بيت': 'البيت الدار والأهل، وبناؤه صلاح حال، وخرابه فراق أو همّ.',
+  'باب': 'الباب مدخل الرزق أو الأمر، وفتحه فرج، وإغلاقه منع.',
+  'مفتاح': 'المفتاح فرج بعد تعسّر، وقضاء حاجة، وربما ولاية أمر.',
+  'سيف': 'السيف قوة وسلطان وحجّة، وحدّه حِدّة في الخصومة.',
+  'ذهب': 'الذهب مال وهمّ معه، وربما كان غنمًا أو ميراثًا.',
+  'مال': 'المال رزق وهمّ بقدره، وزيادته في الحلم سعة.',
+  'موت': 'الموت في الحلم تغيّر حال أو توبة أو سفر، وليس موتًا حقيقيًا في الغالب.',
+  'ميت': 'الميت في الحلم خبر أو نصيحة أو انقطاع أمر.',
+  'عرس': 'العرس فرح واجتماع، وربما كان همًّا يُفرج عنه.',
+  'زواج': 'الزواج ارتباط وعهد، وقد يكون رزقًا أو همًّا بقدره.',
+  'طفل': 'الطفل همّ يُربّى أو رزق جديد أو بداية أمر.',
+  'دم': 'الدم مال حرام أو أذى، وخروجه فرج من ضيق.',
+  'مرض': 'المرض ضعف في الدين أو الدنيا، وشفاؤه فرج.',
+  'طعام': 'الطعام رزق، وأكله نيل منه، وطيبه طيب الرزق.',
+  'خبز': 'الخبز رزق أساسي وعلم نافع.',
+  'عسل': 'العسل شفاء ورزق طيب وكلام حلو.',
+  'لبن': 'اللبن فطرة وعلم ورزق صافٍ.',
+  'شمس': 'الشمس سلطان أو أب أو أمر ظاهر، وكسوفها همّ في ذلك.',
+  'قمر': 'القمر وزير أو امرأة أو خبر، ونقصه نقص في ذلك.',
+  'نجوم': 'النجوم رؤساء وعلماء وأخبار.',
+  'ليل': 'الليل ستر وهمّ، وطول الليل طول حيرة.',
+  'نور': 'النور هداية وعلم وفرج.',
+  'ظلام': 'الظلام حيرة وضلال، والخروج منه فرج.',
+  'جبل': 'الجبل عظيم من الناس أو أمر صعب، والصعود عليه علوّ.',
+  'طريق': 'الطريق دين أو مسلك حياة، واستقامته استقامة الحال.',
+  'مدينة': 'المدينة مجتمع وأهل وسلطان.',
+  'سوق': 'السوق دنيا ومعاملات ورزق.',
+  'مسجد': 'المسجد دين وصلاح وأهل خير.',
+  'قرآن': 'القرآن علم ودين وهداية ورفعة.',
+  'صلاة': 'الصلاة دين وأمانة وقضاء حاجة.',
+  'حج': 'الحج قضاء حاجة وبلوغ أمل.',
+  'جنازة': 'الجنازة خبر أو انقطاع أمر أو موعظة.',
+  'قبر': 'القبر ستر أو سجن أو نهاية أمر.',
+  'جنة': 'الجنة فرح ونجاة ورزق واسع.',
+  'جهنم': 'جهنم ضيق وشدة تُخشى، والتوبة منها نجاة.',
+  'قيامة': 'القيامة تحوّل كبير في الحال أو حساب.',
+  'ملك': 'الملك سلطان أو عظيم قدر.',
+  'شيطان': 'الشيطان وسواس وعدوّ يفسد أمرك.',
+  'سفر': 'السفر تغيّر حال وانتقال من همّ إلى فرج.',
+  'بكاء': 'البكاء رحمة وفرج، وبكاء بلا صوت همّ.',
+  'خوف': 'الخوف في الحلم أمان في اليقظة، وربما كان تحذيرًا.',
+  'فرح': 'الفرح في الحلم قد يكون همًّا، وضيق الحلم قد يكون فرجًا.',
+  'ضيق': 'الضيق في الحلم سعة بعده، والله أعلم.'
+};
+
+function plainOf(d) {
+  const key = stripAl(d.norm);
+  if (PLAIN[key]) return PLAIN[key];
+  // اشتقاق مبسّط من نص الكتاب: أول جملة واضحة
+  let t = d.text.replace(/^[\(\)\s«»]+/, '');
+  t = t.split(/[.؟!]\s/)[0];
+  if (t.length > 165) t = t.slice(0, 162).replace(/\s\S*$/, '') + '…';
+  return t;
+}
+function morphs(word) {
+  const w = stripAl(norm(word));
+  const out = new Set([w]);
+  const add = x => { if (x.length > 2) out.add(x); };
+  add(w.replace(/^(ال)+/, ''));
+  add(w.replace(/(ها|هم|هما|هن|ه|ك|ي|نا)$/, ''));
+  add(w.replace(/(ات|ون|ين|ان|تين)$/, ''));
+  add(w.replace(/(ات|ون|ين)$/, 'ة'));
+  add(w.replace(/ة$/, ''));
+  add(w.replace(/^(ت|ي|ن|أ|ا)(?=[\u0600-\u06FF]{3})/, ''));
+  return [...out];
+}
+function findSymbols(text) {
+  const t = ' ' + norm(text) + ' ';
+  const words = new Set(norm(text).split(' '));
+  const found = [];
+  const push = it => { if (it && !found.includes(it)) found.push(it); };
+  for (const it of state.dIndex) {
+    const k = stripAl(it.key);
+    if (k.length < 2) continue;
+    const forms = morphs(it.d.sym);
+    if (forms.some(f => words.has(f) || (f.length >= 4 && t.includes(' ' + f)))) push(it);
+  }
+  for (const w of words) {
+    if (SYN[w]) { const hit = state.dIndex.find(x => stripAl(x.key) === SYN[w]); push(hit); }
+  }
+  if (found.length < 2) {
+    for (const w of words) {
+      if (w.length < 3) continue;
+      const hit = state.dIndex.filter(x => x.hay.includes(w)).slice(0, 1);
+      hit.forEach(push);
+      if (found.length >= 4) break;
+    }
+  }
+  return found.slice(0, 16);
+}
 function viewDream() {
-  app.innerHTML = `
-  <h2 class="page">فسّر حلمك</h2>
-  <p class="muted">احكي حلمك بكل تفاصيله، ونطلع لك تفسير كل رمز فيه من كتب ابن سيرين والنابلسي وغيرهم، مع اسم الكتاب والصفحة.</p>
+  app.innerHTML = `<h2 class="page">فسّر حلمك</h2>
+  <p class="muted">اكتب حلمك بكل تفاصيله، ونطلع لك تفسير كل رمز فيه بشرح مبسّط، مع نص الكتاب ومرجعه.</p>
   <div class="dream-box">
-    <textarea id="dreamText" placeholder="مثال: رأيت إني ماشي في شارع واسع، وفجأة لقيت بحر قدامي ولقيت حصان أبيض بيجري…"></textarea>
-    <div class="row" style="margin-top:10px"><button class="btn" onclick="interpret()">فسّر حلمي</button>
-    <button class="btn line" onclick="document.getElementById('dreamText').value=''">مسح</button></div>
+    <textarea id="dreamText" placeholder="مثال: رأيت إني ماشي في شارع واسع، ولقيت بحر قدامي، وبعدين شفت ثعبان على الشجرة ودخلت بيت فيه مفتاح…">${esc(dreamText)}</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" onclick="interpret()">فسّر حلمي</button>
+      <button class="btn line" onclick="clearDream()">مسح</button>
+    </div>
   </div>
   <div id="dreamResult"></div>
   <div class="section-title"><h3>أو دوّر على رمز</h3></div>
   <form class="search" onsubmit="symSearch(event)"><input id="symQ" type="search" placeholder="اكتب الرمز: ماء، ثعبان، عرس…"><button type="submit">ابحث</button></form>
   <div class="chips">${'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('').map(l => `<button class="chip" onclick="browseLetter('${l}')">${l}</button>`).join('')}</div>
   <div id="symList"></div>
-  <div class="note"><b>ملاحظة مهمة:</b> التعبير ظنّ واجتهاد، مش حكم قاطع. النصوص هنا منقولة بألفاظها من كتب التعبير المعتمدة مع ذكر الكتاب والصفحة، والله أعلم.</div>`;
+  <div class="note"><b>ملاحظة:</b> التعبير ظنّ واجتهاد مش حكم قاطع. النصوص منقولة بألفاظها من كتب التعبير المعتمدة مع الكتاب والصفحة، والشرح المبسّط مختصر من النص نفسه. والله أعلم.</div>`;
 }
-function findSymbols(text) {
-  const t = ' ' + norm(text) + ' ';
-  const out = [];
-  for (const it of state.dIndex) {
-    const k = it.key;
-    if (k.length < 2) continue;
-    if (t.includes(' ' + k + ' ') || t.includes(' ' + k) && k.length >= 4) out.push(it);
-  }
-  // synonyms
-  for (const [w, target] of Object.entries(SYN)) {
-    if (t.includes(' ' + w + ' ') || t.includes(' ' + w)) {
-      const hit = state.dIndex.find(x => x.key === target);
-      if (hit && !out.includes(hit)) out.push(hit);
-    }
-  }
-  // fallback: text search for words not matched as symbols
-  if (out.length < 3) {
-    const words = norm(text).split(' ').filter(w => w.length >= 3 && !['رأيت', 'كان', 'في', 'على', 'انا', 'انه', 'وكان', 'كنت'].includes(w));
-    for (const w of words) {
-      const hit = state.dIndex.filter(x => x.hay.includes(w)).slice(0, 2);
-      hit.forEach(h => { if (!out.includes(h)) out.push(h); });
-      if (out.length >= 6) break;
-    }
-  }
-  return out.slice(0, 14);
-}
+function clearDream() { dreamText = ''; picks = []; $('#dreamText').value = ''; $('#dreamResult').innerHTML = ''; }
 function interpret() {
   const text = $('#dreamText').value.trim();
-  if (text.length < 3) return toast('اكتب حلمك الأول');
-  const hits = findSymbols(text);
+  if (text.length < 4) return toast('اكتب حلمك الأول');
+  dreamText = text;
+  picks = findSymbols(text);
+  renderDream();
+}
+function renderDream() {
   const box = $('#dreamResult');
-  if (!hits.length) {
-    box.innerHTML = `<div class="empty"><span class="big">🤲</span>مالقيتش رموز معروفة في الحلم ده.<br><span class="muted">جرّب تكتب التفاصيل بأسماء واضحة (ماء، نار، شخص، حيوان…)، أو اسأل معبّرًا موثوقًا.</span></div>`;
+  if (!picks.length) {
+    box.innerHTML = `<div class="empty"><span class="big">🤲</span>مالقيناش رموز معروفة في الحلم ده.<br>
+    <span class="muted">جرّب تكتب التفاصيل بأسماء واضحة (ماء، نار، ثعبان، بيت…)، أو ضيف الرمز بنفسك من تحت.</span></div>` + addBox();
     return;
   }
-  box.innerHTML = `<div class="section-title"><h3>رموز حلمك (${hits.length})</h3></div>` + hits.map(h => symCard(h.d)).join('');
-  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const names = picks.map(p => p.d.sym).slice(0, 4).join('، ');
+  box.innerHTML = `
+  <div class="card intro">
+    <b>حلمك في سطر:</b> حكيت حلمًا فيه ${picks.length} رمز${picks.length > 3 ? '' : ''}، أبرزها ${esc(names)}${picks.length > 4 ? ' وغيرها' : ''}. كل رمز بنشرحه بلغة بسيطة، وتحت كل شرح نص الكتاب اللي اتفسر منه.
+  </div>
+  ${picks.map((p, i) => `<div class="card sym-card">
+    <div class="sym-head"><h4>${esc(p.d.sym)}</h4><button class="x" onclick="dropPick(${i})" title="شيل الرمز">×</button></div>
+    <p class="plain">${esc(plainOf(p.d))}</p>
+    <details><summary>نص الكتاب</summary><p class="txt">${esc(p.d.text)}</p><div class="cite">${esc(p.d.cite)}</div></details>
+    <a class="tiny" style="color:var(--gold);font-weight:600" href="#/dream/${encodeURIComponent(p.d.sym)}">الصفحة الكاملة ←</a>
+  </div>`).join('')}
+  <div class="card intro"><b>الخلاصة:</b> حلمك بيدور حول ${picks.slice(0, 3).map(p => esc(p.d.sym)).join(' و')}. اقرأ كل رمز في ضوء حالتك أنت، وربط الرموز ببعضها اجتهاد يعبّر عنه من يفهم حالك. والتعبير ظنّ، والله أعلم.</div>
+  ${addBox()}`;
 }
+function addBox() {
+  return `<div class="card"><b style="color:var(--gold-soft);font-size:13px">ضيف رمز ناقص</b>
+  <form class="search" style="margin:10px 0 0" onsubmit="addPick(event)">
+    <input id="addQ" type="search" placeholder="اسم الرمز…"><button type="submit">ضيف</button>
+  </form></div>`;
+}
+function addPick(ev) {
+  ev.preventDefault();
+  const q = norm($('#addQ').value);
+  const hit = state.dIndex.find(x => stripAl(x.key) === q) || state.dIndex.find(x => x.key.includes(q));
+  if (!hit) return toast('مفيش رمز بالاسم ده');
+  if (!picks.includes(hit)) picks.push(hit);
+  renderDream();
+}
+function dropPick(i) { picks.splice(i, 1); renderDream(); }
 function symCard(d) {
-  return `<div class="card sym-card"><h4>${esc(d.sym)}</h4><p class="txt">${esc(d.text)}</p>
+  return `<div class="card sym-card"><h4>${esc(d.sym)}</h4><p class="txt">${esc(plainOf(d))}</p>
   <div class="cite">${esc(d.cite || 'كتب تعبير الرؤيا')}</div>
-  <a class="tiny" style="color:#0e4d3a;font-weight:700" href="#/dream/${encodeURIComponent(d.sym)}">الصفحة الكاملة ←</a></div>`;
+  <a class="tiny" style="color:var(--gold);font-weight:600" href="#/dream/${encodeURIComponent(d.sym)}">الصفحة الكاملة ←</a></div>`;
 }
 function symSearch(ev) {
   ev.preventDefault();
-  const q = norm($('#symQ').value);
-  const list = state.dIndex.filter(x => x.key.includes(q) || x.d.sym.includes($('#symQ').value)).slice(0, 30);
+  const raw = $('#symQ').value; const q = norm(raw);
+  const list = state.dIndex.filter(x => x.key.includes(q) || x.d.sym.includes(raw)).slice(0, 30);
   $('#symList').innerHTML = list.length ? list.map(x => symCard(x.d)).join('') : `<div class="empty">مفيش رمز بالاسم ده.</div>`;
   $('#symList').scrollIntoView({ behavior: 'smooth' });
 }
@@ -229,9 +343,10 @@ function viewSymbol(name) {
   const related = state.dIndex.filter(x => x.d.sym !== d.sym && (x.hay.includes(stripAl(d.norm)) || x.key.includes(stripAl(d.norm)))).slice(0, 4);
   app.innerHTML = `<div class="back" onclick="history.back()">→ رجوع</div>
   <span class="badge">تفسير رمز</span><h2 class="page">${esc(d.sym)}</h2>
-  <div class="card"><p style="margin:0;font-size:15px">${esc(d.text)}</p><div class="cite" style="margin-top:10px;font-size:11.5px;color:#6b7b74;border-top:1px dashed #e7e0d2;padding-top:8px">${esc(d.cite)}</div></div>
-  ${related.length ? `<div class="section-title"><h3>رموز قريبة</h3></div>` + related.map(x => `<a class="card qa-item" href="#/dream/${encodeURIComponent(x.d.sym)}"><h4>${esc(x.d.sym)}</h4><p>${esc(x.d.text)}</p></a>`).join('') : ''}
-  <div class="note">التعبير اجتهاد ظنّي، والرؤيا الصالحة بشارة. ولو الحلم مقلقك، الأفضل تسأل معبّرًا موثوقًا أو شيخًا تعرفه.</div>`;
+  <div class="card"><p class="plain" style="font-size:14.5px">${esc(plainOf(d))}</p>
+  <details><summary>نص الكتاب كامل</summary><p class="txt" style="font-size:13px;color:#ded6c4">${esc(d.text)}</p><div class="cite">${esc(d.cite)}</div></details></div>
+  ${related.length ? `<div class="section-title"><h3>رموز قريبة</h3></div>` + related.map(x => `<a class="card qa-item" href="#/dream/${encodeURIComponent(x.d.sym)}"><h4>${esc(x.d.sym)}</h4><p>${esc(plainOf(x.d))}</p></a>`).join('') : ''}
+  <div class="note">التعبير اجتهاد ظنّي، والرؤيا الصالحة بشارة. ولو الحلم مقلقك، اسأل معبّرًا موثوقًا أو شيخًا تعرفه.</div>`;
   window.scrollTo(0, 0);
 }
 

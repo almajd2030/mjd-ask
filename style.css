@@ -238,3 +238,26 @@ details .txt{color:#ddd5c2 !important}
 .entry a:first-child:active{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(120,88,10,.7),0 4px 10px -4px rgba(201,162,39,.4);
 }
+
+/* svg icons */
+.entry .ic{display:flex;align-items:center;color:#f6e6b4}
+.entry .ic svg{width:26px;height:26px}
+.entry a:first-child .ic{color:#2b2103}
+.chip svg{width:15px;height:15px;vertical-align:-3px;margin-inline-end:4px}
+.empty .big{display:inline-flex;color:var(--gold);margin-bottom:8px}
+.empty .big svg{width:38px;height:38px}
+
+/* hero as a manuscript page */
+.hero .ms{width:100%;display:flex;flex-direction:column;align-items:center;gap:15px}
+.hero .bism{font-family:"Scheherazade New","Amiri Quran",serif;font-size:15.5px;color:#d9b545;text-align:center;line-height:1.9}
+.hero .msframe{width:100%;border:1px solid rgba(201,162,39,.55);border-radius:8px;padding:22px 16px;
+  background:rgba(5,11,9,.42);
+  box-shadow:inset 0 0 0 4px rgba(8,13,11,.92), inset 0 0 0 5px rgba(201,162,39,.30)}
+.hero .hverse{text-align:center !important;font-size:27px !important;line-height:2.05 !important;margin:0 !important;max-width:none !important;width:100% !important;padding:0 !important}
+.hero .sadaq{font-family:"Scheherazade New","Amiri Quran",serif;font-size:14.5px;color:#d9b545;text-align:center;line-height:1.9}
+.hero .href{font-size:10.5px;color:#93a096;letter-spacing:.6px;text-align:center}
+
+/* signature line under the verse */
+.hero .sig{width:100%;text-align:center;color:#d9b545;font-size:12px;line-height:1.8;
+  padding:8px 0;border-top:1px solid rgba(201,162,39,.32);border-bottom:1px solid rgba(201,162,39,.32)}
+.brand h1{font-size:14.5px !important;line-height:1.5}

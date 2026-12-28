@@ -293,7 +293,7 @@ function renderDream() {
   const names = picks.map(p => p.d.sym).slice(0, 4).join('، ');
   box.innerHTML = `
   <div class="card intro">
-    <b>حلمك في سطر:</b> حكيت حلمًا فيه ${picks.length} رمز${picks.length > 3 ? '' : ''}، أبرزها ${esc(names)}${picks.length > 4 ? ' وغيرها' : ''}. كل رمز بنشرحه بلغة بسيطة، وتحت كل شرح نص الكتاب اللي اتفسر منه.
+    <b>حلمك في سطر:</b> حلمك فيه ${picks.length} رموز، أبرزها: ${esc(names)}${picks.length > 4 ? ' وغيرها' : ''}. كل رمز بنشرحه بلغة بسيطة، وتحت كل شرح نص الكتاب اللي اتفسر منه.
   </div>
   ${picks.map((p, i) => `<div class="card sym-card">
     <div class="sym-head"><h4>${esc(p.d.sym)}</h4><button class="x" onclick="dropPick(${i})" title="شيل الرمز">×</button></div>

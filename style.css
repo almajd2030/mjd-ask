@@ -150,3 +150,9 @@ body.fonts-ready{opacity:1}
 .verse:before{top:6px;right:10px}
 .verse:after{bottom:6px;left:10px}
 .verse .txt{font-size:20px;line-height:2.35;letter-spacing:.2px}
+
+/* quran text: never justify */
+.verse .txt,.ayah p,.ayah-mini,.hero .hverse,.hadith .txt{text-align:right;text-justify:none;word-spacing:normal}
+.hero .hverse{padding:26px 22px 18px;line-height:2.15}
+.hero{padding:22px 20px 20px}
+.verse{padding:26px 22px}

@@ -76,7 +76,7 @@ function viewHome() {
   app.innerHTML = `
   <div class="hero">
     <div class="kicker">آية اليوم</div>
-    <p class="hverse">${esc(dv.t)}</p>
+    <p class="hverse" style="text-align:right;text-justify:none;word-spacing:normal">${esc(dv.t)}</p>
     <div class="href">${esc(dv.r)}</div>
     <div class="hactions">
       <a class="hbtn" href="#/ask">اسأل سؤالًا</a>

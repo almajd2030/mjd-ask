@@ -118,7 +118,8 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = fal
 function render() {
   if (!state.qa) return;
   const hash = location.hash || '#/';
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const path = hash.replace(/^#\/?/, '').split('?')[0];
+  const parts = path.split('/').filter(Boolean);
   document.querySelectorAll('.tabs a').forEach(a => a.classList.toggle('active', a.dataset.tab === (parts[0] || 'home')));
   const view = parts[0] || 'home';
   if (view === 'home') return viewHome();

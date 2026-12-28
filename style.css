@@ -266,3 +266,8 @@ details .txt{color:#ddd5c2 !important}
 .live{border-color:rgba(201,162,39,.45)}
 .live-badge{background:rgba(201,162,39,.16);color:#e2c25e;border:1px solid rgba(201,162,39,.35)}
 .live-text{font-size:15px;line-height:2.05;color:#f2ecdf;margin-top:10px}
+
+/* loading state for the live answer */
+.live-loading{display:flex;align-items:center;gap:12px}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(201,162,39,.25);border-top-color:#c9a227;display:inline-block;animation:spin .9s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}

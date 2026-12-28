@@ -175,11 +175,8 @@ let askState = { q: '', section: '' };
 function setSection(id) { askState.section = id; location.hash = '#/ask'; render(); }
 
 /* ---------- إجابة مباشرة من Gemini (اختيارية) ---------- */
-const LIVE_MODEL = 'gemini-3.5-flash-lite';
-function geminiKey(){
-  const c = window.MJD_CONFIG || window.ASK_CONFIG || window.CONFIG || {};
-  return String(c.geminiKey || c.GEMINI_KEY || c.apiKey || c.api_key || c.key || window.GEMINI_API_KEY || '').trim();
-}
+/* endpoint for the live answer (Supabase Edge Function). Set when the URL arrives. */
+const LIVE_ENDPOINT = String(window.MJD_ANSWER_ENDPOINT || '').trim();
 function livePrompt(q){
   return 'أنت مساعد فتوى دقيق. أجب عن السؤال التالي بالعربية المصرية البسيطة، في أقل من 150 كلمة.\n'
     + 'قواعد ملزمة:\n'
@@ -208,21 +205,25 @@ function rlBump(){
   st.minCount = (st.minCount || 0) + 1;
   try { localStorage.setItem('ask.rl', JSON.stringify(st)); } catch (e) { }
 }
-async function askGemini(q){
-  const key = geminiKey();
-  if (!key) { const e = new Error('nokey'); e.code = 'nokey'; throw e; }
+async function askEndpoint(q){
+  if (!LIVE_ENDPOINT) { const e = new Error('noendpoint'); e.code = 'noendpoint'; throw e; }
   if (!rlCan()) { const e = new Error('rate'); e.code = 'rate'; throw e; }
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + LIVE_MODEL + ':generateContent?key=' + encodeURIComponent(key);
-  const body = JSON.stringify({ contents: [{ parts: [{ text: livePrompt(q) }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } });
-  let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
-  if (res.status === 404) {
-    const alt = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
-    res = await fetch(alt, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
-  }
+  const res = await fetch(LIVE_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question: q })
+  });
   if (!res.ok) { const e = new Error('http ' + res.status); e.code = (res.status === 429) ? 'rate' : 'http'; throw e; }
-  const data = await res.json();
-  const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-  const out = parts.map(function(p){ return p.text || ''; }).join('\n').trim();
+  const ct = res.headers.get('content-type') || '';
+  let out = '';
+  if (ct.indexOf('json') >= 0) {
+    const d = await res.json();
+    out = d.answer || d.text || d.result || d.content || d.output || '';
+    if (!out && d.candidates) { out = ((d.candidates[0] || {}).content || {}).parts ? (d.candidates[0].content.parts || []).map(function(p){ return p.text || ''; }).join('\n') : ''; }
+  } else {
+    out = (await res.text()).trim();
+  }
+  out = String(out || '').trim();
   if (!out) { const e = new Error('empty'); e.code = 'empty'; throw e; }
   rlBump();
   return out;
@@ -244,10 +245,10 @@ function noMatchBlock(nearest){
 async function runLive(q, nearest){
   const box = document.getElementById('liveBox');
   if (!box) return;
-  if (!geminiKey()) { box.innerHTML = noMatchBlock(nearest); return; }
+  if (!LIVE_ENDPOINT) { box.innerHTML = noMatchBlock(nearest); return; }
   box.innerHTML = '<div class="card"><span class="muted">بندوّر على جواب موثوق…</span></div>';
   try {
-    const txt = await askGemini(q);
+    const txt = await askEndpoint(q);
     box.innerHTML = liveCard(txt);
   } catch (err) {
     const msg = (err && err.code === 'rate')

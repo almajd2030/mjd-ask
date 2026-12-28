@@ -97,9 +97,9 @@ function viewHome() {
     <div class="ms">
       <div class="bism">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
       <div class="msframe"><p class="hverse">${esc(dv.t)}</p></div>
+      <div class="href">${esc(dv.r)}</div>
       <div class="sadaq">صَدَقَ اللهُ الْعَظِيم</div>
       <div class="sig">اسأل واستشير مع محمود أبو المجد سليم</div>
-      <div class="href">${esc(dv.r)}</div>
     </div>
   </div>
   <div class="entry">

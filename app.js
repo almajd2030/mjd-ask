@@ -18,6 +18,49 @@ function norm(s) {
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+
+/* ---------- بحث بالكلمات لا بالجملة ---------- */
+const STOPW = new Set('من في علي عن الي ان هل ما ماذا هو هي هذا هذه ده دي و او ثم قد كان يكون لي لنا بس كده يعني انا عندي لو ولا مش كل بعد قبل يا هنا فيه فيها لان عشان علشان شي حاجه ايه كيف لماذا متي اين كم نعم لا مع حتي اذا الا التي الذي هما هم انت انتم انتم ازاي ليه'.split(' '));
+const DIALECT = {'ازاي':'كيف','ازاى':'كيف','وانا':'انا','وانت':'انت','وهو':'هو','وهي':'هي','وفي':'في','ومن':'من','ليه':'لماذا','عايز':'اريد','عاوز':'اريد','ينفع':'يجوز','دلوقتي':'الان','علشان':'لان','عشان':'لان','فين':'اين','امتي':'متي','حاجه':'شي','ايوه':'نعم','كده':'هكذا','ممكن':'يجوز','مش':'لا','عندى':'عندي','ابقي':'ابقى','هيحصل':'يحصل','هيكون':'يكون','بتاع':'','بتاعت':'','بتاعي':''};
+function words(s){
+  const out = [];
+  const parts = norm(s).split(' ');
+  for (let i=0;i<parts.length;i++){
+    let w = parts[i];
+    if (DIALECT[w] !== undefined) w = DIALECT[w];
+    if (!w || w.length < 2 || STOPW.has(w)) continue;
+    out.push(w);
+    if (w.length > 3 && (w.charAt(0) === 'و' || w.charAt(0) === 'ف') && !STOPW.has(w.slice(1))) out.push(w.slice(1));
+  }
+  return out;
+}
+const LOW = new Set('يجوز حكم حلال حرام اريد اعرف ممكن طريق شيء حاله امر'.split(' '));
+function stem(w){
+  return w.replace(/(ها|هم|كم|نا|ين|ون|ات|ان|ي|ه)$/,'');
+}
+function scoreOf(qw, item){
+  let sc = 0;
+  for (let i=0;i<qw.length;i++){
+    const t = qw[i], st = stem(t);
+    if (item.tk.indexOf(t) >= 0){ sc += 4; continue; }
+    if (item.tk.some(w => w === st || stem(w) === st)){ sc += 4; continue; }
+    if (st.length >= 3 && item.tk.some(w => { const sw = stem(w); return sw.length >= 3 && (sw.indexOf(st) === 0 || st.indexOf(sw) === 0); })){ sc += 2; continue; }
+    if (t.length >= 3 && item.tk.some(w => w.indexOf(t) === 0)) sc += 2;
+  }
+  return sc;
+}
+function strongHit(qw, item){
+  const content = qw.filter(t => !LOW.has(t));
+  let hits = 0, exact = false;
+  for (let i=0;i<content.length;i++){
+    const t = content[i];
+    if (item.tk.indexOf(t) >= 0){ exact = true; hits++; continue; }
+    if (item.tk.some(w => stem(w) === stem(t) && stem(t).length >= 3)){ exact = true; hits++; continue; }
+    if (scoreOf([t], item) > 0) hits++;
+  }
+  return exact || hits >= 2;
+}
+
 function stripAl(s) { return s.replace(/^ال/, ''); }
 const SYN = {
   'حصان': 'خيل', 'احصنه': 'خيل', 'فرس': 'خيل', 'تعبان': 'ثعبان', 'افع': 'ثعبان', 'حي': 'ثعبان',
@@ -34,7 +77,7 @@ async function boot() {
       fetch('dreams.json').then(r => r.json())
     ]);
     state.qa = qa; state.dreams = dreams;
-    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')) }));
+    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')), tk: words([e.q, e.q, e.short, (e.tags || []).join(' ')].join(' ')) }));
     state.dIndex = dreams.map(d => ({ d, key: stripAl(d.norm), hay: norm(d.text) }));
     render();
   } catch (err) {
@@ -132,10 +175,16 @@ function setSection(id) { askState.section = id; location.hash = '#/ask'; render
 function viewAsk() {
   const params = new URLSearchParams((location.hash.split('?')[1] || ''));
   if (params.get('q') !== null) askState.q = params.get('q');
-  const q = norm(askState.q);
+  const qw = words(askState.q);
   let list = state.qIndex;
-  if (q) list = list.filter(x => x.hay.includes(q));
+  let nearest = [];
+  if (qw.length){
+    const scored = list.map(x => ({ x: x, s: scoreOf(qw, x) })).sort((a, b) => b.s - a.s);
+    nearest = scored.slice(0, 5).map(o => o.x.e);
+    list = scored.filter(o => o.s > 0 && strongHit(qw, o.x)).map(o => o.x);
+  }
   if (askState.section) list = list.filter(x => x.e.section === askState.section);
+  const noMatch = qw.length > 0 && list.length === 0;
   app.innerHTML = `
   <h2 class="page">سؤال ديني</h2>
   <p class="muted">كل جواب معاه دليله ومصدره، ومفيش جواب من غير مصدر.</p>
@@ -147,7 +196,15 @@ function viewAsk() {
     <button class="chip ${!askState.section ? 'on' : ''}" onclick="setSection('')">الكل</button>
     ${(state.qa.sections || []).map(s => `<button class="chip ${askState.section === s.id ? 'on' : ''}" onclick="setSection('${s.id}')">${ic(s.icon)} ${s.name}</button>`).join('')}
   </div>
-  ${list.length ? list.map(x => qaCard(x.e)).join('') : `<div class="empty"><span class="big">🔍</span>مالقيتش سؤال مطابق.<br><span class="muted">لو سؤالك مش موجود، اسأل جهة إفتاء معتمدة — مش هنألّف جواب.</span><div class="row" style="justify-content:center;margin-top:14px"><a class="btn line" href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">اطلب فتوى من دار الإفتاء</a></div></div>`}
+  ${noMatch ? `<div class="empty"><span class="big">${ic('book')}</span><b>مالقيتش جواب موثوق للسؤال ده</b><br>
+    <span class="muted">مش هنألّف جواب من غير مصدر. اسأل جهة إفتاء معتمدة، أو بصّ على أقرب الأسئلة اللي عندنا.</span>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <a class="btn" href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">اسأل دار الإفتاء المصرية</a>
+      <a class="btn line" href="#nearest">شوف أقرب الأسئلة</a>
+    </div></div>
+    <div id="nearest" class="section-title"><h3>أقرب الأسئلة</h3></div>
+    ${nearest.map(e => qaCard(e)).join('')}`
+  : (list.length ? list.map(x => qaCard(x.e)).join('') : `<div class="empty"><span class="big">${ic('book')}</span>مفيش أسئلة في القسم ده لسه.</div>`)}
   ${disclaimer()}`;
 }
 function askSearch(ev) { ev.preventDefault(); askState.q = $('#askQ').value; location.hash = '#/ask?q=' + encodeURIComponent(askState.q); render(); }

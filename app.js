@@ -176,7 +176,7 @@ function setSection(id) { askState.section = id; location.hash = '#/ask'; render
 
 /* ---------- إجابة مباشرة من Gemini (اختيارية) ---------- */
 /* endpoint for the live answer (Supabase Edge Function). Set when the URL arrives. */
-const LIVE_ENDPOINT = String(window.MJD_ANSWER_ENDPOINT || '').trim();
+const LIVE_ENDPOINT = 'https://lqsfohecdodmfmahfbjj.supabase.co/functions/v1/ask';
 function livePrompt(q){
   return 'أنت مساعد فتوى دقيق. أجب عن السؤال التالي بالعربية المصرية البسيطة، في أقل من 150 كلمة.\n'
     + 'قواعد ملزمة:\n'
@@ -205,28 +205,40 @@ function rlBump(){
   st.minCount = (st.minCount || 0) + 1;
   try { localStorage.setItem('ask.rl', JSON.stringify(st)); } catch (e) { }
 }
+const LIVE_ERR = {
+  origin_not_allowed: 'خدمة الإجابة مش متاحة من العنوان ده دلوقتي.',
+  rate_limited: 'وصلت لحد عدد الأسئلة المسموح دلوقتي. استنى دقيقة وجرّب تاني.',
+  busy: 'الخدمة مشغولة شوية. جرّب بعد دقيقة.',
+  bad_question: 'السؤال قصير أو طويل زيادة — اكتبه من ٢ لـ٤٠٠ حرف.',
+  bad_json: 'حصلت مشكلة في الطلب، جرّب تاني.',
+  upstream_error: 'خدمة الإجابة وقعت مؤقتًا، جرّب تاني بعد شوية.',
+  no_answer: 'مالقيتش جواب موثوق للسؤال ده.',
+  timeout_or_network: 'الاتصال بطيء أو اتقطع، جرّب تاني.',
+  nokey: 'خدمة الإجابة مش متظبطة دلوقتي.'
+};
+function liveErrText(code){
+  return LIVE_ERR[code] || 'مش قادر أجيب جواب دلوقتي. جرّب تاني، أو اسأل دار الإفتاء المصرية.';
+}
 async function askEndpoint(q){
-  if (!LIVE_ENDPOINT) { const e = new Error('noendpoint'); e.code = 'noendpoint'; throw e; }
-  if (!rlCan()) { const e = new Error('rate'); e.code = 'rate'; throw e; }
-  const res = await fetch(LIVE_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question: q })
-  });
-  if (!res.ok) { const e = new Error('http ' + res.status); e.code = (res.status === 429) ? 'rate' : 'http'; throw e; }
-  const ct = res.headers.get('content-type') || '';
-  let out = '';
-  if (ct.indexOf('json') >= 0) {
-    const d = await res.json();
-    out = d.answer || d.text || d.result || d.content || d.output || '';
-    if (!out && d.candidates) { out = ((d.candidates[0] || {}).content || {}).parts ? (d.candidates[0].content.parts || []).map(function(p){ return p.text || ''; }).join('\n') : ''; }
-  } else {
-    out = (await res.text()).trim();
+  q = String(q || '').trim();
+  if (q.length < 2) { const e = new Error('bad_question'); e.code = 'bad_question'; throw e; }
+  if (q.length > 400) q = q.slice(0, 400);
+  if (!rlCan()) { const e = new Error('rate_limited'); e.code = 'rate_limited'; throw e; }
+  let res;
+  try {
+    res = await fetch(LIVE_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q })
+    });
+  } catch (netErr) {
+    const e = new Error('timeout_or_network'); e.code = 'timeout_or_network'; throw e;
   }
-  out = String(out || '').trim();
-  if (!out) { const e = new Error('empty'); e.code = 'empty'; throw e; }
-  rlBump();
-  return out;
+  let d = null;
+  try { d = await res.json(); } catch (parseErr) { d = null; }
+  if (d && d.ok && d.answer) { rlBump(); return String(d.answer).trim(); }
+  const code = (d && d.error) ? d.error : ('http_' + res.status);
+  const e = new Error(code); e.code = code; throw e;
 }
 function liveCard(text){
   return '<div class="card live"><span class="badge live-badge">إجابة مباشرة — مش من بنك الأسئلة</span>'
@@ -246,15 +258,14 @@ async function runLive(q, nearest){
   const box = document.getElementById('liveBox');
   if (!box) return;
   if (!LIVE_ENDPOINT) { box.innerHTML = noMatchBlock(nearest); return; }
-  box.innerHTML = '<div class="card"><span class="muted">بندوّر على جواب موثوق…</span></div>';
+  box.innerHTML = '<div class="card live-loading"><span class="spinner" aria-hidden="true"></span>'
+    + '<span class="muted">بندوّر على جواب موثوق… ممكن ياخد ثانية أو اتنين.</span></div>';
   try {
     const txt = await askEndpoint(q);
     box.innerHTML = liveCard(txt);
   } catch (err) {
-    const msg = (err && err.code === 'rate')
-      ? 'وصلنا لحد الاستخدام المسموح دلوقتي (١٥ سؤال في الدقيقة / ٥٠٠ في اليوم). جرّب بعد شوية، أو اسأل دار الإفتاء.'
-      : 'مش قادر أوصل لخدمة الإجابة دلوقتي. جرّب تاني، أو اسأل دار الإفتاء المصرية.';
-    box.innerHTML = '<div class="empty"><b>' + msg + '</b></div>' + noMatchBlock(nearest);
+    const code = (err && err.code) || '';
+    box.innerHTML = '<div class="empty"><b>' + esc(liveErrText(code)) + '</b></div>' + noMatchBlock(nearest);
   }
 }
 

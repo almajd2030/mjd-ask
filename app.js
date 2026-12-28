@@ -1,4 +1,5 @@
 /* اسأل واستشير — تطبيق مرجعي: جواب بدليله، وحلم بتفسيره */
+const DAY_VERSES=[{t:"ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ",r:'الرَّعۡدِ 28'},{t:"فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",r:'الشَّرۡحِ 5'},{t:"وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ ۚ وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُۥٓ ۚ إِنَّ ٱللَّهَ بَٰلِغُ أَمْرِهِۦ ۚ قَدْ جَعَلَ ٱللَّهُ لِكُلِّ شَىْءٍۢ قَدْرًۭا",r:'الطَّلَاقِ 3'},{t:"إِنَّ ٱللَّهَ مَعَ ٱلَّذِينَ ٱتَّقَوا۟ وَّٱلَّذِينَ هُم مُّحْسِنُونَ",r:'النَّحۡلِ 128'}];
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const state = { qa: null, dreams: null, qIndex: [], dIndex: [] };
@@ -55,6 +56,8 @@ function render() {
   const view = parts[0] || 'home';
   if (view === 'home') return viewHome();
   if (view === 'ask') return parts[1] ? viewAnswer(parts[1]) : viewAsk();
+  if (view === 'quran') return parts[1] ? viewSurah(+parts[1]) : viewQuran();
+  if (view === 'times') return viewTimes();
   if (view === 'dream') return parts[1] ? viewSymbol(decodeURIComponent(parts[1])) : viewDream();
   if (view === 'sources') return viewSources();
   viewHome();
@@ -64,14 +67,22 @@ window.addEventListener('hashchange', render);
 /* ---------- الرئيسية ---------- */
 function viewHome() {
   const top = state.qa.qa.slice(0, 5);
+  const dv = DAY_VERSES[new Date().getDate() % DAY_VERSES.length];
   app.innerHTML = `
   <div class="hero">
-    <h2>اسأل واستشير</h2>
-    <p>جواب ديني بدليله من القرآن والسنة وفتوى معتمدة، وتفسير حلمك من كتب التعبير القديمة — من غير ما نخترع كلامًا.</p>
+    <div class="kicker">آية اليوم</div>
+    <p class="hverse">${esc(dv.t)}</p>
+    <div class="href">${esc(dv.r)}</div>
+    <div class="hactions">
+      <a class="hbtn" href="#/ask">اسأل سؤالًا</a>
+      <a class="hbtn ghost" href="#/dream">فسّر حلمك</a>
+    </div>
   </div>
   <div class="entry">
     <a href="#/ask"><span class="ic">📖</span><b>سؤال ديني</b><small>جواب + الآية + الحديث + قول المذاهب</small></a>
     <a href="#/dream"><span class="ic">🌙</span><b>فسّر حلمك</b><small>اكتب حلمك ويظهر تفسير كل رمز فيه</small></a>
+    <a href="#/quran"><span class="ic">📖</span><b>القرآن الكريم</b><small>اقرأ، اسمع، وابحث في الآيات</small></a>
+    <a href="#/times"><span class="ic">🕐</span><b>مواقيت الصلاة</b><small>مواقيت يومك والقبلة حسب موقعك</small></a>
   </div>
   <form class="search" onsubmit="goAsk(event)">
     <input id="homeQ" type="search" placeholder="اكتب سؤالك… مثل: حكم تأخير الصلاة" aria-label="ابحث في الأسئلة">
@@ -237,6 +248,123 @@ function viewSources() {
   <p class="tiny">إصدار ١ · آخر تحديث: ${esc(state.qa.updated || '')} · عدد الأسئلة: ${state.qa.qa.length} · عدد رموز الأحلام: ${state.dreams.length}</p>`;
 }
 
+/* ---------- القرآن ---------- */
+const RECITER = 'Alafasy_128kbps';
+let audioEl = null, playQueue = [];
+async function loadQuran() {
+  if (state.quran) return state.quran;
+  state.quran = await fetch('quran.json').then(r => r.json());
+  state.vIndex = [];
+  state.quran.forEach(s => s.ayahs.forEach(a => state.vIndex.push({ s: s.n, sn: s.name, i: a.i, t: a.t, n: norm(a.t) })));
+  return state.quran;
+}
+async function viewQuran() {
+  app.innerHTML = `<h2 class="page">القرآن الكريم</h2>
+  <p class="muted">المصحف كامل — قراءة وسماع وبحث. النص العثماني، والتلاوة للشيخ مشاري العفاسي.</p>
+  <form class="search" onsubmit="quranSearch(event)"><input id="vq" type="search" placeholder="ابحث في الآيات… مثل: الصبر"><button type="submit">ابحث</button></form>
+  <div id="quranBody"><div class="empty">جارٍ تحميل المصحف…</div></div>`;
+  const q = await loadQuran();
+  $('#quranBody').innerHTML = `<div class="section-title"><h3>السور (${q.length})</h3></div>
+  <div class="grid-sura">${q.map(s => `<a class="card sura" href="#/quran/${s.n}">
+    <span class="num">${s.n}</span><div><b>${esc(s.name)}</b><small>${s.ayahs.length} آية · ${s.type === 'Meccan' ? 'مكية' : 'مدنية'}</small></div></a>`).join('')}</div>`;
+}
+async function quranSearch(ev) {
+  ev.preventDefault();
+  const q = norm($('#vq').value);
+  if (q.length < 2) return toast('اكتب كلمتين على الأقل');
+  await loadQuran();
+  const hits = state.vIndex.filter(v => v.n.includes(q)).slice(0, 60);
+  $('#quranBody').innerHTML = hits.length
+    ? `<div class="section-title"><h3>نتائج البحث (${hits.length})</h3></div>` + hits.map(v => `
+      <a class="card" href="#/quran/${v.s}"><span class="badge">سورة ${esc(v.sn)} — آية ${v.i}</span>
+      <p style="margin:0" class="ayah-mini">${esc(v.t)}</p></a>`).join('')
+    : `<div class="empty"><span class="big">🔍</span>مفيش آية فيها الكلمة دي.</div>`;
+}
+async function viewSurah(n) {
+  const q = await loadQuran();
+  const s = q.find(x => x.n === n);
+  if (!s) { app.innerHTML = `<div class="empty">السورة غير موجودة</div>`; return; }
+  app.innerHTML = `<div class="back" onclick="location.hash='#/quran'">→ كل السور</div>
+  <h2 class="page">سورة ${esc(s.name)}</h2>
+  <p class="muted">${s.ayahs.length} آية · ${s.type === 'Meccan' ? 'مكية' : 'مدنية'}</p>
+  <div class="row" style="margin:10px 0"><button class="btn" onclick="playSurah(${n})">▶ تشغيل السورة</button>
+  <button class="btn line" onclick="stopAudio()">⏹ إيقاف</button></div>
+  ${n !== 1 && n !== 9 ? `<p style="text-align:center;font-size:20px;color:#0e4d3a">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>` : ''}
+  ${s.ayahs.map(a => `<div class="ayah" id="a-${a.i}"><p>${esc(a.t)}</p>
+    <div class="ayah-bar"><span class="ref">${a.i}</span><button class="tiny play" onclick="playAyah(${n},${a.i})">▶</button></div></div>`).join('')}`;
+  window.scrollTo(0, 0);
+}
+function ayahUrl(n, i) { return `https://everyayah.com/data/${RECITER}/${String(n).padStart(3, '0')}${String(i).padStart(3, '0')}.mp3`; }
+function playAyah(n, i) {
+  stopAudio(); audioEl = new Audio(ayahUrl(n, i)); audioEl.play().catch(() => toast('تعذّر تشغيل الصوت'));
+  const el = document.getElementById('a-' + i); if (el) el.classList.add('playing');
+  audioEl.onended = () => { const e2 = document.getElementById('a-' + i); if (e2) e2.classList.remove('playing'); };
+}
+function playSurah(n) {
+  const s = state.quran.find(x => x.n === n); stopAudio(); playQueue = s.ayahs.map(a => a.i); playNext(n);
+}
+function playNext(n) {
+  if (!playQueue.length) return;
+  const i = playQueue.shift();
+  audioEl = new Audio(ayahUrl(n, i));
+  audioEl.play().catch(() => { });
+  const el = document.getElementById('a-' + i);
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('playing'); }
+  document.querySelectorAll('.ayah.playing').forEach(x => { if (x.id !== 'a-' + i) x.classList.remove('playing'); });
+  audioEl.onended = () => { if (el) el.classList.remove('playing'); playNext(n); };
+}
+function stopAudio() { if (audioEl) { audioEl.pause(); audioEl = null; } playQueue = []; document.querySelectorAll('.ayah.playing').forEach(x => x.classList.remove('playing')); }
+
+/* ---------- المواقيت والقبلة ---------- */
+const CITIES = [
+  { name: 'طنطا', lat: 30.7885, lng: 31.0019 }, { name: 'القاهرة', lat: 30.0444, lng: 31.2357 },
+  { name: 'الإسكندرية', lat: 31.2001, lng: 29.9187 }, { name: 'المنصورة', lat: 31.0409, lng: 31.3785 },
+  { name: 'الزقازيق', lat: 30.5877, lng: 31.5020 }, { name: 'مكة المكرمة', lat: 21.3891, lng: 39.8579 }
+];
+function viewTimes() {
+  app.innerHTML = `<h2 class="page">مواقيت الصلاة والقبلة</h2>
+  <p class="muted">المواقيت حسب موقعك، واتجاه القبلة من الشمال. الحساب بطريقة الهيئة المصرية العامة للمساحة.</p>
+  <div class="row" style="margin:12px 0"><button class="btn" onclick="useMyLocation()">📍 استخدم موقعي</button></div>
+  <div class="chips">${CITIES.map(c => `<button class="chip" onclick="loadTimes(${c.lat},${c.lng},'${c.name}')">${c.name}</button>`).join('')}</div>
+  <div id="timesBody"><div class="empty">اختار مدينتك أو استخدم موقعك.</div></div>`;
+}
+function useMyLocation() {
+  if (!navigator.geolocation) return toast('جهازك مش بيدعم تحديد الموقع');
+  $('#timesBody').innerHTML = `<div class="empty">بنحدد موقعك…</div>`;
+  navigator.geolocation.getCurrentPosition(
+    p => loadTimes(p.coords.latitude, p.coords.longitude, 'موقعك الحالي'),
+    () => { $('#timesBody').innerHTML = `<div class="empty">مقدرناش نحدد موقعك. اختار مدينتك من فوق.</div>`; },
+    { timeout: 12000, maximumAge: 600000 }
+  );
+}
+async function loadTimes(lat, lng, label) {
+  const body = $('#timesBody'); body.innerHTML = `<div class="empty">بنحمّل المواقيت…</div>`;
+  const d = new Date(); const ds = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+  try {
+    const [t, qb] = await Promise.all([
+      fetch(`https://api.aladhan.com/v1/timings/${ds}?latitude=${lat}&longitude=${lng}&method=5`).then(r => r.json()),
+      fetch(`https://api.aladhan.com/v1/qibla/${lat}/${lng}`).then(r => r.json())
+    ]);
+    const tm = t.data.timings, hj = t.data.date.hijri;
+    const names = [['Fajr', 'الفجر'], ['Sunrise', 'الشروق'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+    const now = new Date(); const mins = now.getHours() * 60 + now.getMinutes();
+    let next = null;
+    names.forEach(([k, ar]) => { if (k === 'Sunrise') return; const [h, m] = tm[k].split(':').map(Number); const v = h * 60 + m; if (v > mins && (!next || v < next.v)) next = { ar, v, k }; });
+    body.innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#0e4d3a">${esc(label)}</b>
+      <span class="tiny">${esc(hj.day)} ${esc(hj.month.ar)} ${esc(hj.year)}هـ</span></div>
+      ${next ? `<p class="muted" style="margin:6px 0 0">الصلاة الجاية: <b style="color:#0e4d3a">${next.ar}</b> بعد ${Math.floor((next.v - mins) / 60)} س ${(next.v - mins) % 60} د</p>` : ''}
+      <div class="times-grid">${names.map(([k, ar]) => `<div class="tcell ${next && next.k === k ? 'on' : ''}"><span>${ar}</span><b>${esc(tm[k])}</b></div>`).join('')}</div>
+      </div>
+      <div class="card"><b style="color:#0e4d3a">اتجاه القبلة</b>
+        <div class="compass"><div class="needle" style="transform:rotate(${qb.data.direction}deg)">▲</div></div>
+        <p class="muted" style="margin:6px 0 0">القبلة على ${qb.data.direction.toFixed(1)}° من الشمال (مع عقارب الساعة).</p>
+      </div>`;
+  } catch (e) {
+    body.innerHTML = `<div class="empty">تعذّر تحميل المواقيت. جرّب تاني بعد شوية.</div>`;
+  }
+}
+
 /* ---------- PWA ---------- */
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('#installBtn').hidden = false; });
@@ -245,4 +373,6 @@ $('#installBtn').addEventListener('click', async () => {
   deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('#installBtn').hidden = true;
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => document.body.classList.add('fonts-ready')); }
+setTimeout(() => document.body.classList.add('fonts-ready'), 1500);
 boot();

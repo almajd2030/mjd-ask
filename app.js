@@ -46,7 +46,26 @@ async function boot() {
 /* ---------- مساعدات عرض ---------- */
 function esc(s) { return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function sectionName(id) { const s = (state.qa.sections || []).find(x => x.id === id); return s ? s.name : ''; }
-function sectionIcon(id) { const s = (state.qa.sections || []).find(x => x.id === id); return s ? s.icon : '📖'; }
+
+/* ---------- SVG icons (no emoji) ---------- */
+const ICONS = {
+  masjid:'<path d="M4 20V11a8 8 0 0 1 16 0v9"/><path d="M9.5 20v-4.5a2.5 2.5 0 0 1 5 0V20"/><path d="M2.5 20h19"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  book:'<path d="M12 6.6C10 5 7.4 4.3 4 4.4v13.2c3.4-.1 6 .6 8 2.2 2-1.6 4.6-2.3 8-2.2V4.4c-3.4-.1-6 .6-8 2.2z"/><path d="M12 6.6v13.2"/>',
+  clock:'<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3 2"/>',
+  coins:'<ellipse cx="12" cy="6.6" rx="6.8" ry="2.9"/><path d="M5.2 6.6v4.8c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9V6.6"/><path d="M5.2 11.4v4.8c0 1.6 3 2.9 6.8 2.9s6.8-1.3 6.8-2.9v-4.8"/>',
+  family:'<circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><path d="M3.6 19c0-2.6 2-4.5 4.4-4.5s4.4 1.9 4.4 4.5"/><path d="M11.6 19c0-2.6 2-4.5 4.4-4.5s4.4 1.9 4.4 4.5"/>',
+  handshake:'<path d="M3 12.6l2.9-2.9 3.3 3.3"/><path d="M21 12.6l-2.9-2.9-3.3 3.3"/><path d="M5.9 9.7l3.3 3.3 2.8-2.8 2.8 2.8 3.3-3.3"/><path d="M9.2 19.2l2.8-2.8 2.8 2.8"/>',
+  gem:'<path d="M7.2 4h9.6l3.4 5L12 20 3.8 9z"/><path d="M3.8 9h16.4"/><path d="M12 4l-2.4 5L12 20l2.4-11z"/>',
+  dua:'<path d="M8 20.2c-2.2-1.5-3.6-3.8-3.6-6.4V9.3a1.6 1.6 0 0 1 3.2 0v2.9"/><path d="M16 20.2c2.2-1.5 3.6-3.8 3.6-6.4V9.3a1.6 1.6 0 0 0-3.2 0v2.9"/><path d="M8 12.2V7.5a1.6 1.6 0 0 1 3.2 0v4.7"/><path d="M16 12.2V7.5a1.6 1.6 0 0 0-3.2 0v4.7"/>'
+};
+const EMO2KEY = {'🕌':'masjid','🌙':'moon','📖':'book','🕐':'clock','💰':'coins','👨‍👩‍👧':'family','🤝':'handshake','💎':'gem','🤲':'dua'};
+function ic(key){
+  const p = ICONS[EMO2KEY[key] || key] || ICONS.book;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+}
+
+function sectionIcon(id) { const s = (state.qa.sections || []).find(x => x.id === id); return s ? ic(s.icon) : ic('book'); }
 function disclaimer() {
   return `<div class="note"><b>تنبيه:</b> ده للاسترشاد العام، مش فتوى شخصية. لو الأمر يخصك أنت، اسأل عالمًا موثوقًا أو جهة إفتاء معتمدة زي دار الإفتاء المصرية.</div>`;
 }
@@ -75,22 +94,26 @@ function viewHome() {
   const dv = DAY_VERSES[new Date().getDate() % DAY_VERSES.length];
   app.innerHTML = `
   <div class="hero">
-    <div class="kicker">آية اليوم</div>
-    <p class="hverse">${esc(dv.t)}</p>
-    <div class="href">${esc(dv.r)}</div>
+    <div class="ms">
+      <div class="bism">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+      <div class="msframe"><p class="hverse">${esc(dv.t)}</p></div>
+      <div class="sadaq">صَدَقَ اللهُ الْعَظِيم</div>
+      <div class="sig">اسأل واستشير مع محمود أبو المجد سليم</div>
+      <div class="href">${esc(dv.r)}</div>
+    </div>
   </div>
   <div class="entry">
-    <a href="#/ask"><span class="ic">🕌</span><b>سؤال ديني</b><small>جواب + الآية + الحديث + قول المذاهب</small></a>
-    <a href="#/dream"><span class="ic">🌙</span><b>فسّر حلمك</b><small>اكتب حلمك ويظهر تفسير كل رمز فيه</small></a>
-    <a href="#/quran"><span class="ic">📖</span><b>القرآن الكريم</b><small>اقرأ، اسمع، وابحث في الآيات</small></a>
-    <a href="#/times"><span class="ic">🕐</span><b>مواقيت الصلاة</b><small>مواقيت يومك والقبلة حسب موقعك</small></a>
+    <a href="#/ask"><span class="ic">${ic('masjid')}</span><b>سؤال ديني</b><small>جواب + الآية + الحديث + قول المذاهب</small></a>
+    <a href="#/dream"><span class="ic">${ic('moon')}</span><b>فسّر حلمك</b><small>اكتب حلمك ويظهر تفسير كل رمز فيه</small></a>
+    <a href="#/quran"><span class="ic">${ic('book')}</span><b>القرآن الكريم</b><small>اقرأ، اسمع، وابحث في الآيات</small></a>
+    <a href="#/times"><span class="ic">${ic('clock')}</span><b>مواقيت الصلاة</b><small>مواقيت يومك والقبلة حسب موقعك</small></a>
   </div>
   <form class="search" onsubmit="goAsk(event)">
     <input id="homeQ" type="search" placeholder="اكتب سؤالك… مثل: حكم تأخير الصلاة" aria-label="ابحث في الأسئلة">
     <button type="submit">ابحث</button>
   </form>
   <div class="section-title"><h3>الأقسام</h3></div>
-  <div class="chips">${(state.qa.sections || []).map(s => `<a class="chip" href="#/ask/${''}" onclick="setSection('${s.id}');return false;">${s.icon} ${s.name}</a>`).join('')}</div>
+  <div class="chips">${(state.qa.sections || []).map(s => `<a class="chip" href="#/ask/${''}" onclick="setSection('${s.id}');return false;">${ic(s.icon)} ${s.name}</a>`).join('')}</div>
   <div class="section-title"><h3>أسئلة يبحث عنها الناس</h3><a href="#/ask">كل الأسئلة</a></div>
   ${top.map(qaCard).join('')}
   <div class="note">المحتوى الديني مبني على مصادر معلنة: القرآن الكريم، والأحاديث المخروجة في الدرر السنية بأرقامها وأحكامها، وفتاوى دار الإفتاء المصرية. <a href="#/sources" style="color:#0e4d3a;font-weight:700">المصادر كاملة</a></div>`;
@@ -116,7 +139,7 @@ function viewAsk() {
   </form>
   <div class="chips">
     <button class="chip ${!askState.section ? 'on' : ''}" onclick="setSection('')">الكل</button>
-    ${(state.qa.sections || []).map(s => `<button class="chip ${askState.section === s.id ? 'on' : ''}" onclick="setSection('${s.id}')">${s.icon} ${s.name}</button>`).join('')}
+    ${(state.qa.sections || []).map(s => `<button class="chip ${askState.section === s.id ? 'on' : ''}" onclick="setSection('${s.id}')">${ic(s.icon)} ${s.name}</button>`).join('')}
   </div>
   ${list.length ? list.map(x => qaCard(x.e)).join('') : `<div class="empty"><span class="big">🔍</span>مالقيتش سؤال مطابق.<br><span class="muted">لو سؤالك مش موجود، اسأل جهة إفتاء معتمدة — مش هنألّف جواب.</span><div class="row" style="justify-content:center;margin-top:14px"><a class="btn line" href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">اطلب فتوى من دار الإفتاء</a></div></div>`}
   ${disclaimer()}`;
@@ -282,7 +305,7 @@ function interpret() {
 function renderDream() {
   const box = $('#dreamResult');
   if (!picks.length) {
-    box.innerHTML = `<div class="empty"><span class="big">🤲</span>مالقيناش رموز معروفة في الحلم ده.<br>
+    box.innerHTML = `<div class="empty"><span class="big">${ic('dua')}</span>مالقيناش رموز معروفة في الحلم ده.<br>
     <span class="muted">جرّب تكتب التفاصيل بأسماء واضحة (ماء، نار، ثعبان، بيت…)، أو ضيف الرمز بنفسك من تحت.</span></div>` + addBox();
     return;
   }

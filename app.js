@@ -22,15 +22,18 @@ function norm(s) {
 /* ---------- بحث بالكلمات لا بالجملة ---------- */
 const STOPW = new Set('من في علي عن الي ان هل ما ماذا هو هي هذا هذه ده دي و او ثم قد كان يكون لي لنا بس كده يعني انا عندي لو ولا مش كل بعد قبل يا هنا فيه فيها لان عشان علشان شي حاجه ايه كيف لماذا متي اين كم نعم لا مع حتي اذا الا التي الذي هما هم انت انتم انتم ازاي ليه'.split(' '));
 const DIALECT = {'ازاي':'كيف','ازاى':'كيف','وانا':'انا','وانت':'انت','وهو':'هو','وهي':'هي','وفي':'في','ومن':'من','ليه':'لماذا','عايز':'اريد','عاوز':'اريد','ينفع':'يجوز','دلوقتي':'الان','علشان':'لان','عشان':'لان','فين':'اين','امتي':'متي','حاجه':'شي','ايوه':'نعم','كده':'هكذا','ممكن':'يجوز','مش':'لا','عندى':'عندي','ابقي':'ابقى','هيحصل':'يحصل','هيكون':'يكون','بتاع':'','بتاعت':'','بتاعي':''};
-function words(s){
+function words(s, expand){
   const out = [];
+  const seen = {};
   const parts = norm(s).split(' ');
   for (let i=0;i<parts.length;i++){
     let w = parts[i];
     if (DIALECT[w] !== undefined) w = DIALECT[w];
-    if (!w || w.length < 2 || STOPW.has(w)) continue;
+    if (!w || w.length < 2 || STOPW.has(w) || seen[w]) continue;
+    seen[w] = 1;
     out.push(w);
-    if (w.length > 3 && (w.charAt(0) === 'و' || w.charAt(0) === 'ف') && !STOPW.has(w.slice(1))) out.push(w.slice(1));
+    const bare = w.slice(1);
+    if (expand && w.length > 3 && (w.charAt(0) === 'و' || w.charAt(0) === 'ف') && !STOPW.has(bare) && !seen[bare]) { seen[bare] = 1; out.push(bare); }
   }
   return out;
 }
@@ -39,15 +42,27 @@ function stem(w){
   return w.replace(/(ها|هم|كم|نا|ين|ون|ات|ان|ي|ه)$/,'');
 }
 function scoreOf(qw, item){
+  const matched = {};
   let sc = 0;
+  function add(w, pts){ if (!matched[w]) { matched[w] = 1; sc += pts; } }
   for (let i=0;i<qw.length;i++){
     const t = qw[i], st = stem(t);
-    if (item.tk.indexOf(t) >= 0){ sc += 4; continue; }
-    if (item.tk.some(w => w === st || stem(w) === st)){ sc += 4; continue; }
-    if (st.length >= 3 && item.tk.some(w => { const sw = stem(w); return sw.length >= 3 && (sw.indexOf(st) === 0 || st.indexOf(sw) === 0); })){ sc += 2; continue; }
-    if (t.length >= 3 && item.tk.some(w => w.indexOf(t) === 0)) sc += 2;
+    for (let j=0;j<item.tk.length;j++){
+      const w = item.tk[j], sw = stem(w);
+      if (w === t || (st.length >= 3 && sw === st)) { add(w, 4); continue; }
+      if (st.length >= 3 && sw.length >= 3 && (sw.indexOf(st) === 0 || st.indexOf(sw) === 0)) { add(w, 2); continue; }
+      if (t.length >= 3 && w.indexOf(t) === 0) add(w, 2);
+    }
   }
-  if (item.qt) { for (let i=0;i<qw.length;i++){ const t=qw[i], st=stem(t); if (item.qt.indexOf(t)>=0 || item.qt.some(w=>stem(w)===st && st.length>=3)) sc += 3; } }
+  if (item.qt) {
+    for (let i=0;i<qw.length;i++){
+      const t = qw[i], st = stem(t);
+      for (let j=0;j<item.qt.length;j++){
+        const w = item.qt[j], sw = stem(w);
+        if (w === t || (st.length >= 3 && sw === st)) add('q:' + w, 3);
+      }
+    }
+  }
   return sc;
 }
 function strongHit(qw, item){
@@ -82,7 +97,7 @@ async function boot() {
       fetch('dreams.json').then(r => r.json())
     ]);
     state.qa = qa; state.dreams = dreams;
-    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')), tk: words(e.q).concat(words((e.tags || []).join(' '))).concat(words(e.short)), qt: words(e.q) }));
+    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')), tk: words(e.q, true).concat(words((e.tags || []).join(' '), true)).concat(words(e.short, true)), qt: words(e.q, true) }));
     state.dIndex = dreams.map(d => ({ d, key: stripAl(d.norm), hay: norm(d.text) }));
     render();
   } catch (err) {

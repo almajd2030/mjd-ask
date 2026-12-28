@@ -186,3 +186,8 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .ayah-mini{font-size:21px !important}
 .hero .hverse{font-size:26px !important;line-height:2.25 !important}
 .verse{text-align:right}
+
+.plain{color:#f2ecdf !important;font-size:14px !important;line-height:2.05 !important}
+.sym-card .txt{color:#e8e1cf !important}
+details .txt{color:#ddd5c2 !important}
+.intro{color:#e9e2d0 !important;font-size:13.2px !important}

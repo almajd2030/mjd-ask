@@ -239,6 +239,28 @@ const PLAIN = {
   'ضيق': 'الضيق في الحلم سعة بعده، والله أعلم.'
 };
 
+
+/* quote the part of the book text that actually belongs to this symbol */
+function quoteOf(d){
+  const t = String(d.text||'').replace(/\s+/g,' ').trim();
+  if (t.length <= 240) return t;
+  const sym = String(d.sym||'').replace(/[\u064B-\u0652]/g,'').trim();
+  const bare = sym.replace(/^ال/,'');
+  const clauses = t.match(/[^.،؛]+[.،؛]?/g) || [t];
+  let start = 0;
+  for (let i=0;i<clauses.length;i++){
+    const c = clauses[i];
+    if (c.includes(sym) || (bare.length > 2 && c.includes(bare))) { start = i; break; }
+  }
+  let out = clauses.slice(start).join(' ').trim();
+  if (out.length > 260){
+    out = out.slice(0,260);
+    const cut = out.lastIndexOf(' ');
+    if (cut > 120) out = out.slice(0,cut);
+  }
+  return (start > 0 ? '… ' : '') + out.trim() + (out.length < t.length ? ' …' : '');
+}
+
 function plainOf(d) {
   const key = stripAl(d.norm);
   if (PLAIN[key]) return PLAIN[key];
@@ -323,7 +345,7 @@ function renderDream() {
   ${picks.map((p, i) => `<div class="card sym-card">
     <div class="sym-head"><h4>${esc(p.d.sym)}</h4><button class="x" onclick="dropPick(${i})" title="شيل الرمز">×</button></div>
     <p class="plain">${esc(plainOf(p.d))}</p>
-    <details><summary>نص الكتاب</summary><p class="txt">${esc(p.d.text)}</p><div class="cite">${esc(p.d.cite)}</div></details>
+    <details><summary>نص الكتاب</summary><p class="txt">${esc(quoteOf(p.d))}</p><div class="cite">${esc(p.d.cite)}</div></details>
     <a class="tiny" style="color:var(--gold);font-weight:600" href="#/dream/${encodeURIComponent(p.d.sym)}">الصفحة الكاملة ←</a>
   </div>`).join('')}
   <div class="card intro"><b>الخلاصة:</b> حلمك بيدور حول ${picks.slice(0, 3).map(p => esc(p.d.sym)).join(' و')}. اقرأ كل رمز في ضوء حالتك أنت، وربط الرموز ببعضها اجتهاد يعبّر عنه من يفهم حالك. والتعبير ظنّ، والله أعلم.</div>
@@ -368,7 +390,7 @@ function viewSymbol(name) {
   app.innerHTML = `<div class="back" onclick="history.back()">→ رجوع</div>
   <span class="badge">تفسير رمز</span><h2 class="page">${esc(d.sym)}</h2>
   <div class="card"><p class="plain" style="font-size:14.5px">${esc(plainOf(d))}</p>
-  <details><summary>نص الكتاب كامل</summary><p class="txt" style="font-size:13px;color:#ded6c4">${esc(d.text)}</p><div class="cite">${esc(d.cite)}</div></details></div>
+  <details><summary>نص الكتاب كامل</summary><p class="txt" style="font-size:13px;color:#ded6c4">${esc(quoteOf(d))}</p><div class="cite">${esc(d.cite)}</div></details></div>
   ${related.length ? `<div class="section-title"><h3>رموز قريبة</h3></div>` + related.map(x => `<a class="card qa-item" href="#/dream/${encodeURIComponent(x.d.sym)}"><h4>${esc(x.d.sym)}</h4><p>${esc(plainOf(x.d))}</p></a>`).join('') : ''}
   <div class="note">التعبير اجتهاد ظنّي، والرؤيا الصالحة بشارة. ولو الحلم مقلقك، اسأل معبّرًا موثوقًا أو شيخًا تعرفه.</div>`;
   window.scrollTo(0, 0);

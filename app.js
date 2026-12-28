@@ -34,7 +34,7 @@ function words(s){
   }
   return out;
 }
-const LOW = new Set('يجوز حكم حلال حرام اريد اعرف ممكن طريق شيء حاله امر'.split(' '));
+const LOW = new Set('يجوز حكم حلال حرام اريد اعرف ممكن طريق شيء حاله امر نسيت نسيان نسي'.split(' '));
 function stem(w){
   return w.replace(/(ها|هم|كم|نا|ين|ون|ات|ان|ي|ه)$/,'');
 }
@@ -47,18 +47,23 @@ function scoreOf(qw, item){
     if (st.length >= 3 && item.tk.some(w => { const sw = stem(w); return sw.length >= 3 && (sw.indexOf(st) === 0 || st.indexOf(sw) === 0); })){ sc += 2; continue; }
     if (t.length >= 3 && item.tk.some(w => w.indexOf(t) === 0)) sc += 2;
   }
+  if (item.qt) { for (let i=0;i<qw.length;i++){ const t=qw[i], st=stem(t); if (item.qt.indexOf(t)>=0 || item.qt.some(w=>stem(w)===st && st.length>=3)) sc += 3; } }
   return sc;
 }
 function strongHit(qw, item){
   const content = qw.filter(t => !LOW.has(t));
-  let hits = 0, exact = false;
+  let hits = 0, strongExact = false;
   for (let i=0;i<content.length;i++){
     const t = content[i];
-    if (item.tk.indexOf(t) >= 0){ exact = true; hits++; continue; }
-    if (item.tk.some(w => stem(w) === stem(t) && stem(t).length >= 3)){ exact = true; hits++; continue; }
+    const st = stem(t);
+    if (item.tk.indexOf(t) >= 0 || item.tk.some(w => stem(w) === st && st.length >= 3)){
+      hits++;
+      if (t.length >= 4) strongExact = true;
+      continue;
+    }
     if (scoreOf([t], item) > 0) hits++;
   }
-  return exact || hits >= 2;
+  return hits >= 2 || strongExact;
 }
 
 function stripAl(s) { return s.replace(/^ال/, ''); }
@@ -77,7 +82,7 @@ async function boot() {
       fetch('dreams.json').then(r => r.json())
     ]);
     state.qa = qa; state.dreams = dreams;
-    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')), tk: words([e.q, e.q, e.short, (e.tags || []).join(' ')].join(' ')) }));
+    state.qIndex = qa.qa.map(e => ({ e, hay: norm([e.q, e.short, e.detail, (e.tags || []).join(' '), e.section].join(' ')), tk: words(e.q).concat(words((e.tags || []).join(' '))).concat(words(e.short)), qt: words(e.q) }));
     state.dIndex = dreams.map(d => ({ d, key: stripAl(d.norm), hay: norm(d.text) }));
     render();
   } catch (err) {

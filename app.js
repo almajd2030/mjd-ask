@@ -172,8 +172,86 @@ function viewAnswer(id) {
   ${e.detail ? `<div class="section-title"><h3>تفصيل</h3></div><div class="card"><p style="margin:0;font-size:14px">${esc(e.detail)}</p></div>` : ''}
   ${e.fatwa ? `<div class="card"><b style="color:#0e4d3a">للتفصيل من جهة الإفتاء</b><br><span class="muted">${esc(e.fatwa.org)}</span><br>
     <a class="btn line" style="display:inline-block;margin-top:10px" href="${esc(e.fatwa.url)}" target="_blank" rel="noopener">${esc(e.fatwa.title)} ↗</a></div>` : ''}
+  <div class="row" style="margin-top:16px">
+    <button class="btn" onclick="shareAnswer('${esc(e.id)}')">احفظ الجواب كصورة</button>
+  </div>
   ${disclaimer()}`;
   window.scrollTo(0, 0);
+}
+
+/* ---------- صورة الجواب ---------- */
+function wrapLines(ctx, text, maxW){
+  const words = String(text).split(/\s+/); const out = []; let line = '';
+  for (const w of words){
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line){ out.push(line); line = w; }
+    else line = test;
+  }
+  if (line) out.push(line);
+  return out;
+}
+function drawAnswer(e){
+  const W = 1080, PAD = 64, maxW = W - PAD*2;
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d');
+  const blocks = [];
+  blocks.push({kind:'q', text: e.q});
+  blocks.push({kind:'short', text: e.short});
+  (e.quran || []).slice(0,1).forEach(v => blocks.push({kind:'verse', text: v.text}));
+  (e.hadith || []).slice(0,1).forEach(h => blocks.push({kind:'hadith', text: '«' + h.matn + '»\n' + (h.display || (h.source + ' ' + h.number + ' — ' + h.grade))}));
+  const fontOf = k => k === 'q' ? '600 42px "Reem Kufi",serif'
+    : k === 'short' ? '400 33px "IBM Plex Sans Arabic",sans-serif'
+    : k === 'verse' ? '400 40px "Scheherazade New",serif'
+    : '400 30px "IBM Plex Sans Arabic",sans-serif';
+  const lhOf = k => k === 'q' ? 62 : k === 'short' ? 56 : k === 'verse' ? 66 : 48;
+  const laid = [];
+  let y = 0;
+  for (const b of blocks){
+    ctx.font = fontOf(b.kind);
+    const lines = wrapLines(ctx, b.text, maxW);
+    laid.push(Object.assign({}, b, {lines: lines, lh: lhOf(b.kind)}));
+    y += lines.length * lhOf(b.kind) + 34;
+  }
+  const H = 260 + y + 150;
+  cv.width = W; cv.height = H;
+  const g = ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#10231d'); g.addColorStop(1,'#080d0b');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(201,162,39,.55)'; ctx.lineWidth = 3;
+  ctx.strokeRect(26,26,W-52,H-52);
+  ctx.textAlign = 'right'; ctx.direction = 'rtl';
+  ctx.fillStyle = '#c9a227'; ctx.font = '500 30px "Reem Kufi",serif';
+  ctx.fillText('اسأل واستشير', W-PAD, 96);
+  ctx.fillStyle = '#8f9b91'; ctx.font = '400 24px "IBM Plex Sans Arabic",sans-serif';
+  ctx.fillText(sectionName(e.section), W-PAD, 138);
+  let cy = 210;
+  for (const b of laid){
+    ctx.fillStyle = b.kind === 'q' ? '#fbf6ea' : b.kind === 'verse' ? '#f4ead2' : b.kind === 'hadith' ? '#e8e1cf' : '#e9e2d0';
+    ctx.font = fontOf(b.kind);
+    for (const ln of b.lines){ ctx.fillText(ln, W-PAD, cy); cy += b.lh; }
+    cy += 34;
+  }
+  ctx.fillStyle = '#c9a227'; ctx.font = '400 24px "Scheherazade New",serif';
+  ctx.fillText('اسأل واستشير مع محمود أبو المجد سليم', W-PAD, H-70);
+  ctx.fillStyle = '#7e8a80'; ctx.font = '400 22px "IBM Plex Sans Arabic",sans-serif';
+  ctx.fillText('almajd2030.github.io/mjd-ask', W-PAD, H-34);
+  return cv;
+}
+function shareAnswer(id){
+  const e = state.qa.qa.find(x => x.id === id);
+  if (!e) return;
+  const cv = drawAnswer(e);
+  cv.toBlob(async (blob) => {
+    if (!blob) return toast('مش قادر أعمل الصورة');
+    const file = new File([blob], 'jawab-' + id + '.png', {type:'image/png'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      try { await navigator.share({files:[file], title: e.q}); return; } catch (err) { }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    toast('اتحفظت الصورة في التنزيلات');
+  }, 'image/png');
 }
 
 /* ---------- الأحلام: مفسّر سردي ---------- */

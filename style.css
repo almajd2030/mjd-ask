@@ -261,3 +261,8 @@ details .txt{color:#ddd5c2 !important}
 .hero .sig{width:100%;text-align:center;color:#d9b545;font-size:12px;line-height:1.8;
   padding:8px 0;border-top:1px solid rgba(201,162,39,.32);border-bottom:1px solid rgba(201,162,39,.32)}
 .brand h1{font-size:14.5px !important;line-height:1.5}
+
+/* live answer */
+.live{border-color:rgba(201,162,39,.45)}
+.live-badge{background:rgba(201,162,39,.16);color:#e2c25e;border:1px solid rgba(201,162,39,.35)}
+.live-text{font-size:15px;line-height:2.05;color:#f2ecdf;margin-top:10px}

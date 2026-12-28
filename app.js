@@ -173,6 +173,90 @@ function goAsk(ev) { ev.preventDefault(); const q = $('#homeQ').value.trim(); lo
 /* ---------- الأسئلة ---------- */
 let askState = { q: '', section: '' };
 function setSection(id) { askState.section = id; location.hash = '#/ask'; render(); }
+
+/* ---------- إجابة مباشرة من Gemini (اختيارية) ---------- */
+const LIVE_MODEL = 'gemini-3.5-flash-lite';
+function geminiKey(){
+  const c = window.MJD_CONFIG || window.ASK_CONFIG || window.CONFIG || {};
+  return String(c.geminiKey || c.GEMINI_KEY || c.apiKey || c.api_key || c.key || window.GEMINI_API_KEY || '').trim();
+}
+function livePrompt(q){
+  return 'أنت مساعد فتوى دقيق. أجب عن السؤال التالي بالعربية المصرية البسيطة، في أقل من 150 كلمة.\n'
+    + 'قواعد ملزمة:\n'
+    + '1) لا تجيب إلا من القرآن الكريم، والسنة الصحيحة، والفتاوى المعتمدة (دار الإفتاء المصرية، الأزهر الشريف، هيئة كبار العلماء، اللجنة الدائمة).\n'
+    + '2) اذكر الآية مع اسم السورة ورقم الآية.\n'
+    + '3) اذكر الحديث مع المصدر (البخاري أو مسلم أو غيرهما) ورقم الحديث وحكمه (صحيح/حسن/ضعيف). لا تذكر حديثًا لا تعرف رقمه وحكمه.\n'
+    + '4) إذا اختلفت المذاهب فاذكر الخلاف باختصار وسمِّ المذاهب.\n'
+    + '5) إذا لم تجد دليلًا موثوقًا فاكتب بالحرف: «مالقيتش دليل موثوق» وقل له يسأل دار الإفتاء المصرية. لا تخترع ولا تخمّن.\n'
+    + '6) اختم بهذا السطر بالحرف: «ده للاسترشاد، مش بديل عن سؤال عالم.»\n'
+    + '7) اكتب فقرة أو فقرتين متصلتين من غير عناوين ولا ترقيم.\n'
+    + 'السؤال: ' + q;
+}
+function rlState(){
+  let st = {};
+  try { st = JSON.parse(localStorage.getItem('ask.rl') || '{}') || {}; } catch (e) { st = {}; }
+  const today = new Date().toISOString().slice(0, 10);
+  const now = Date.now();
+  if (st.day !== today) { st.day = today; st.dayCount = 0; }
+  if (!st.minStart || now - st.minStart > 60000) { st.minStart = now; st.minCount = 0; }
+  return st;
+}
+function rlCan(){ const st = rlState(); return st.dayCount < 500 && st.minCount < 15; }
+function rlBump(){
+  const st = rlState();
+  st.dayCount = (st.dayCount || 0) + 1;
+  st.minCount = (st.minCount || 0) + 1;
+  try { localStorage.setItem('ask.rl', JSON.stringify(st)); } catch (e) { }
+}
+async function askGemini(q){
+  const key = geminiKey();
+  if (!key) { const e = new Error('nokey'); e.code = 'nokey'; throw e; }
+  if (!rlCan()) { const e = new Error('rate'); e.code = 'rate'; throw e; }
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + LIVE_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+  const body = JSON.stringify({ contents: [{ parts: [{ text: livePrompt(q) }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } });
+  let res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
+  if (res.status === 404) {
+    const alt = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+    res = await fetch(alt, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body });
+  }
+  if (!res.ok) { const e = new Error('http ' + res.status); e.code = (res.status === 429) ? 'rate' : 'http'; throw e; }
+  const data = await res.json();
+  const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  const out = parts.map(function(p){ return p.text || ''; }).join('\n').trim();
+  if (!out) { const e = new Error('empty'); e.code = 'empty'; throw e; }
+  rlBump();
+  return out;
+}
+function liveCard(text){
+  return '<div class="card live"><span class="badge live-badge">إجابة مباشرة — مش من بنك الأسئلة</span>'
+    + '<div class="live-text">' + esc(text).replace(/\n+/g, '<br>') + '</div>'
+    + '<div class="note" style="margin:12px 0 0">الجواب ده مولَّد آليًا من نموذج لغوي، ومش مراجع يدويًا. اتأكد من مصادره قبل ما تعمل عليه، واسأل عالمًا في المسائل الشخصية.</div></div>';
+}
+function noMatchBlock(nearest){
+  return '<div class="empty"><span class="big">' + ic('book') + '</span><b>مالقيتش جواب موثوق للسؤال ده</b><br>'
+    + '<span class="muted">مش هنألّف جواب من غير مصدر. اسأل جهة إفتاء معتمدة، أو بصّ على أقرب الأسئلة اللي عندنا.</span>'
+    + '<div class="row" style="justify-content:center;margin-top:14px">'
+    + '<a class="btn" href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">اسأل دار الإفتاء المصرية</a>'
+    + '<a class="btn line" href="#nearest">شوف أقرب الأسئلة</a></div></div>'
+    + '<div id="nearest" class="section-title"><h3>أقرب الأسئلة</h3></div>'
+    + nearest.map(function(e){ return qaCard(e); }).join('');
+}
+async function runLive(q, nearest){
+  const box = document.getElementById('liveBox');
+  if (!box) return;
+  if (!geminiKey()) { box.innerHTML = noMatchBlock(nearest); return; }
+  box.innerHTML = '<div class="card"><span class="muted">بندوّر على جواب موثوق…</span></div>';
+  try {
+    const txt = await askGemini(q);
+    box.innerHTML = liveCard(txt);
+  } catch (err) {
+    const msg = (err && err.code === 'rate')
+      ? 'وصلنا لحد الاستخدام المسموح دلوقتي (١٥ سؤال في الدقيقة / ٥٠٠ في اليوم). جرّب بعد شوية، أو اسأل دار الإفتاء.'
+      : 'مش قادر أوصل لخدمة الإجابة دلوقتي. جرّب تاني، أو اسأل دار الإفتاء المصرية.';
+    box.innerHTML = '<div class="empty"><b>' + msg + '</b></div>' + noMatchBlock(nearest);
+  }
+}
+
 function viewAsk() {
   const params = new URLSearchParams((location.hash.split('?')[1] || ''));
   if (params.get('q') !== null) askState.q = params.get('q');
@@ -197,16 +281,10 @@ function viewAsk() {
     <button class="chip ${!askState.section ? 'on' : ''}" onclick="setSection('')">الكل</button>
     ${(state.qa.sections || []).map(s => `<button class="chip ${askState.section === s.id ? 'on' : ''}" onclick="setSection('${s.id}')">${ic(s.icon)} ${s.name}</button>`).join('')}
   </div>
-  ${noMatch ? `<div class="empty"><span class="big">${ic('book')}</span><b>مالقيتش جواب موثوق للسؤال ده</b><br>
-    <span class="muted">مش هنألّف جواب من غير مصدر. اسأل جهة إفتاء معتمدة، أو بصّ على أقرب الأسئلة اللي عندنا.</span>
-    <div class="row" style="justify-content:center;margin-top:14px">
-      <a class="btn" href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">اسأل دار الإفتاء المصرية</a>
-      <a class="btn line" href="#nearest">شوف أقرب الأسئلة</a>
-    </div></div>
-    <div id="nearest" class="section-title"><h3>أقرب الأسئلة</h3></div>
-    ${nearest.map(e => qaCard(e)).join('')}`
+  ${noMatch ? `<div id="liveBox">${noMatchBlock(nearest)}</div>`
   : (list.length ? list.map(x => qaCard(x.e)).join('') : `<div class="empty"><span class="big">${ic('book')}</span>مفيش أسئلة في القسم ده لسه.</div>`)}
   ${disclaimer()}`;
+  if (noMatch && qw.length) { try { runLive(askState.q, nearest); } catch (e) { } }
 }
 function askSearch(ev) { ev.preventDefault(); askState.q = $('#askQ').value; location.hash = '#/ask?q=' + encodeURIComponent(askState.q); render(); }
 function qaCard(e) {

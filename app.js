@@ -89,6 +89,12 @@ function render() {
 window.addEventListener('hashchange', render);
 
 /* ---------- الرئيسية ---------- */
+
+function fmtRef(r){
+  const m = String(r).trim().match(/^(.*?)\s*([\u0660-\u0669\d]+)$/);
+  return m ? `سورة ${m[1]} — الآية ${m[2]}` : `سورة ${r}`;
+}
+
 function viewHome() {
   const top = state.qa.qa.slice(0, 5);
   const dv = DAY_VERSES[new Date().getDate() % DAY_VERSES.length];
@@ -97,7 +103,7 @@ function viewHome() {
     <div class="ms">
       <div class="bism">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
       <div class="msframe"><p class="hverse">${esc(dv.t)}</p></div>
-      <div class="href">${esc(dv.r)}</div>
+      <div class="href">${esc(fmtRef(dv.r))}</div>
       <div class="sadaq">صَدَقَ اللهُ الْعَظِيم</div>
       <div class="sig">اسأل واستشير مع محمود أبو المجد سليم</div>
     </div>

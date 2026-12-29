@@ -281,3 +281,22 @@ details .txt{color:#ddd5c2 !important}
 .src-note{margin-top:12px;font-size:13px;line-height:1.85;color:#cdc3ad;border-top:1px solid var(--line);padding-top:11px}
 .src-note b{color:var(--gold-soft)}
 .src-note a{color:var(--gold-soft);text-decoration:underline;text-underline-offset:3px}
+
+/* الأذكار والعدّاد */
+.adh-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px}
+.adh-top b{color:var(--gold-soft)}
+.adh{cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .12s,border-color .2s,background .2s;margin-bottom:12px}
+.adh:active{transform:scale(.985)}
+.adh.done{border-color:rgba(201,162,39,.55);background:rgba(201,162,39,.07)}
+.adh-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.adh-num{font-family:"Reem Kufi",serif;color:var(--gold-soft);font-size:15px}
+.adh-reset{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:10px;
+  padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer}
+.adh-reset:active{border-color:var(--gold)}
+.adh-text{font-size:17.5px;line-height:2.05;margin:10px 0 12px;color:#f4eee0}
+.adh-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.adh-bar i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#c9a227,#e2c25e);transition:width .25s ease}
+.adh-ok{font-size:11.5px;color:var(--dim);margin-top:8px;display:flex;align-items:center;gap:6px}
+.adh.done .adh-ok{color:var(--gold-soft)}
+.adh-ok svg{width:14px;height:14px}

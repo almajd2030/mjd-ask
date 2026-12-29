@@ -120,7 +120,8 @@ const ICONS = {
   family:'<circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><path d="M3.6 19c0-2.6 2-4.5 4.4-4.5s4.4 1.9 4.4 4.5"/><path d="M11.6 19c0-2.6 2-4.5 4.4-4.5s4.4 1.9 4.4 4.5"/>',
   handshake:'<path d="M3 12.6l2.9-2.9 3.3 3.3"/><path d="M21 12.6l-2.9-2.9-3.3 3.3"/><path d="M5.9 9.7l3.3 3.3 2.8-2.8 2.8 2.8 3.3-3.3"/><path d="M9.2 19.2l2.8-2.8 2.8 2.8"/>',
   gem:'<path d="M7.2 4h9.6l3.4 5L12 20 3.8 9z"/><path d="M3.8 9h16.4"/><path d="M12 4l-2.4 5L12 20l2.4-11z"/>',
-  dua:'<path d="M8 20.2c-2.2-1.5-3.6-3.8-3.6-6.4V9.3a1.6 1.6 0 0 1 3.2 0v2.9"/><path d="M16 20.2c2.2-1.5 3.6-3.8 3.6-6.4V9.3a1.6 1.6 0 0 0-3.2 0v2.9"/><path d="M8 12.2V7.5a1.6 1.6 0 0 1 3.2 0v4.7"/><path d="M16 12.2V7.5a1.6 1.6 0 0 0-3.2 0v4.7"/>'
+  dua:'<path d="M8 20.2c-2.2-1.5-3.6-3.8-3.6-6.4V9.3a1.6 1.6 0 0 1 3.2 0v2.9"/><path d="M16 20.2c2.2-1.5 3.6-3.8 3.6-6.4V9.3a1.6 1.6 0 0 0-3.2 0v2.9"/><path d="M8 12.2V7.5a1.6 1.6 0 0 1 3.2 0v4.7"/><path d="M16 12.2V7.5a1.6 1.6 0 0 0-3.2 0v4.7"/>',
+  alert:'<path d="M12 3.6 2.9 20h18.2L12 3.6Z"/><path d="M12 9.2v4.6"/><path d="M12 17.1h.01"/>'
 };
 const EMO2KEY = {'🕌':'masjid','🌙':'moon','📖':'book','🕐':'clock','💰':'coins','👨‍👩‍👧':'family','🤝':'handshake','💎':'gem','🤲':'dua'};
 function ic(key){
@@ -197,6 +198,7 @@ function setSection(id) { askState.section = id; location.hash = '#/ask'; render
 /* ---------- إجابة مباشرة من Gemini (اختيارية) ---------- */
 /* endpoint for the live answer (Supabase Edge Function). Set when the URL arrives. */
 const LIVE_ENDPOINT = 'https://lqsfohecdodmfmahfbjj.supabase.co/functions/v1/ask';
+const LIVE_TOKEN = '3f357e99cd0f970fc742792d2dee315d';
 function livePrompt(q){
   return 'أنت مساعد فتوى دقيق. أجب عن السؤال التالي بالعربية المصرية البسيطة، في أقل من 150 كلمة.\n'
     + 'قواعد ملزمة:\n'
@@ -227,7 +229,9 @@ function rlBump(){
 }
 const LIVE_ERR = {
   origin_not_allowed: 'خدمة الإجابة مش متاحة من العنوان ده دلوقتي.',
-  rate_limited: 'وصلت لحد عدد الأسئلة المسموح دلوقتي. استنى دقيقة وجرّب تاني.',
+  rate_limited: 'وصلت لحد الأسئلة المسموح من الشبكة اللي انت عليها (٢٠ سؤال في الساعة). جرّب تاني بعد شوية، أو اسأل دار الإفتاء المصرية.',
+  forbidden: 'خدمة الإجابة رفضت الطلب. حدّث الصفحة وجرّب تاني.',
+  server_misconfigured: 'خدمة الإجابة مش متظبطة دلوقتي.',
   busy: 'الخدمة مشغولة شوية. جرّب بعد دقيقة.',
   bad_question: 'السؤال قصير أو طويل زيادة — اكتبه من ٢ لـ٤٠٠ حرف.',
   bad_json: 'حصلت مشكلة في الطلب، جرّب تاني.',
@@ -248,7 +252,7 @@ async function askEndpoint(q){
   try {
     res = await fetch(LIVE_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-ask-token': LIVE_TOKEN },
       body: JSON.stringify({ question: q })
     });
   } catch (netErr) {
@@ -261,9 +265,14 @@ async function askEndpoint(q){
   const e = new Error(code); e.code = code; throw e;
 }
 function liveCard(text){
-  return '<div class="card live"><span class="badge live-badge">إجابة مباشرة — مش من بنك الأسئلة</span>'
+  return '<div class="card live">'
+    + '<div class="live-top"><span class="badge live-badge">إجابة مباشرة — مش من بنك الأسئلة</span></div>'
+    + '<div class="ai-warn">' + ic('alert') + '<span><b>جواب مولَّد آليًا</b> — مش فتوى معتمدة، ومحدش من أهل العلم راجعه.</span></div>'
     + '<div class="live-text">' + esc(text).replace(/\n+/g, '<br>') + '</div>'
-    + '<div class="note" style="margin:12px 0 0">الجواب ده مولَّد آليًا من نموذج لغوي، ومش مراجع يدويًا. اتأكد من مصادره قبل ما تعمل عليه، واسأل عالمًا في المسائل الشخصية.</div></div>';
+    + '<div class="src-note"><b>مصادر الجواب:</b> اللي مذكورة جوه النص فوق. راجعها بنفسك قبل ما تعمل بيها — '
+    + '<a href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">تأكد من دار الإفتاء المصرية</a>.</div>'
+    + '<div class="note" style="margin:12px 0 0">ده للاسترشاد العام، مش فتوى شخصية. لو الأمر يخصك انت، اسأل عالمًا موثوقًا.</div>'
+    + '</div>';
 }
 function noMatchBlock(nearest){
   return '<div class="empty"><span class="big">' + ic('book') + '</span><b>مالقيتش جواب موثوق للسؤال ده</b><br>'

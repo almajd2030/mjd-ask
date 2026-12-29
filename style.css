@@ -271,3 +271,13 @@ details .txt{color:#ddd5c2 !important}
 .live-loading{display:flex;align-items:center;gap:12px}
 .spinner{width:18px;height:18px;border-radius:50%;border:2px solid rgba(201,162,39,.25);border-top-color:#c9a227;display:inline-block;animation:spin .9s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* بطاقة الإجابة المولّدة آليًا */
+.live-top{display:flex;justify-content:flex-start;margin-bottom:10px}
+.ai-warn{display:flex;align-items:flex-start;gap:9px;background:rgba(201,162,39,.10);border:1px solid rgba(201,162,39,.38);
+  border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.8;color:#f0e3bd}
+.ai-warn svg{width:19px;height:19px;flex:0 0 19px;margin-top:3px;color:var(--gold)}
+.ai-warn b{color:var(--gold-soft)}
+.src-note{margin-top:12px;font-size:13px;line-height:1.85;color:#cdc3ad;border-top:1px solid var(--line);padding-top:11px}
+.src-note b{color:var(--gold-soft)}
+.src-note a{color:var(--gold-soft);text-decoration:underline;text-underline-offset:3px}

@@ -268,7 +268,7 @@ function liveCard(text){
   return '<div class="card live">'
     + '<div class="live-top"><span class="badge live-badge">إجابة مباشرة — مش من بنك الأسئلة</span></div>'
     + '<div class="ai-warn">' + ic('alert') + '<span><b>جواب مولَّد آليًا</b> — مش فتوى معتمدة، ومحدش من أهل العلم راجعه.</span></div>'
-    + '<div class="live-text">' + esc(text).replace(/\n+/g, '<br>') + '</div>'
+    + '<div class="live-text">' + esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>') + '</div>'
     + '<div class="src-note"><b>مصادر الجواب:</b> اللي مذكورة جوه النص فوق. راجعها بنفسك قبل ما تعمل بيها — '
     + '<a href="https://www.dar-alifta.org/ar/fatwa/fatwa-request" target="_blank" rel="noopener">تأكد من دار الإفتاء المصرية</a>.</div>'
     + '<div class="note" style="margin:12px 0 0">ده للاسترشاد العام، مش فتوى شخصية. لو الأمر يخصك انت، اسأل عالمًا موثوقًا.</div>'

@@ -289,7 +289,7 @@ details .txt{color:#ddd5c2 !important}
 .adh:active{transform:scale(.985)}
 .adh.done{border-color:rgba(201,162,39,.55);background:rgba(201,162,39,.07)}
 .adh-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.adh-num{font-family:"Reem Kufi",serif;color:var(--gold-soft);font-size:15px}
+.adh-num{font-family:"Reem Kufi",serif;color:var(--gold-soft);font-size:15px;direction:ltr;unicode-bidi:isolate}
 .adh-reset{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:10px;
   padding:4px 10px;font-size:11px;font-family:inherit;cursor:pointer}
 .adh-reset:active{border-color:var(--gold)}

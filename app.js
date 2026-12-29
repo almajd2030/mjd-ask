@@ -121,7 +121,8 @@ const ICONS = {
   handshake:'<path d="M3 12.6l2.9-2.9 3.3 3.3"/><path d="M21 12.6l-2.9-2.9-3.3 3.3"/><path d="M5.9 9.7l3.3 3.3 2.8-2.8 2.8 2.8 3.3-3.3"/><path d="M9.2 19.2l2.8-2.8 2.8 2.8"/>',
   gem:'<path d="M7.2 4h9.6l3.4 5L12 20 3.8 9z"/><path d="M3.8 9h16.4"/><path d="M12 4l-2.4 5L12 20l2.4-11z"/>',
   dua:'<path d="M8 20.2c-2.2-1.5-3.6-3.8-3.6-6.4V9.3a1.6 1.6 0 0 1 3.2 0v2.9"/><path d="M16 20.2c2.2-1.5 3.6-3.8 3.6-6.4V9.3a1.6 1.6 0 0 0-3.2 0v2.9"/><path d="M8 12.2V7.5a1.6 1.6 0 0 1 3.2 0v4.7"/><path d="M16 12.2V7.5a1.6 1.6 0 0 0-3.2 0v4.7"/>',
-  alert:'<path d="M12 3.6 2.9 20h18.2L12 3.6Z"/><path d="M12 9.2v4.6"/><path d="M12 17.1h.01"/>'
+  alert:'<path d="M12 3.6 2.9 20h18.2L12 3.6Z"/><path d="M12 9.2v4.6"/><path d="M12 17.1h.01"/>',
+  check:'<path d="M4.5 12.5l4.5 4.5L19.5 6.5"/>'
 };
 const EMO2KEY = {'🕌':'masjid','🌙':'moon','📖':'book','🕐':'clock','💰':'coins','👨‍👩‍👧':'family','🤝':'handshake','💎':'gem','🤲':'dua'};
 function ic(key){
@@ -147,6 +148,7 @@ function render() {
   if (view === 'ask') return parts[1] ? viewAnswer(parts[1]) : viewAsk();
   if (view === 'quran') return parts[1] ? viewSurah(+parts[1]) : viewQuran();
   if (view === 'times') return viewTimes();
+  if (view === 'adhkar') return viewAdhkar();
   if (view === 'dream') return parts[1] ? viewSymbol(decodeURIComponent(parts[1])) : viewDream();
   if (view === 'sources') return viewSources();
   viewHome();
@@ -652,6 +654,78 @@ function viewSymbol(name) {
 }
 
 /* ---------- المصادر ---------- */
+
+/* ---------- الأذكار والعدّاد ---------- */
+const ADHKAR = [
+  {id:'sub33', group:'تسبيح بعد الصلاة', text:'سُبْحَانَ الله', target:33},
+  {id:'ham33', group:'تسبيح بعد الصلاة', text:'الْحَمْدُ لِلَّه', target:33},
+  {id:'akb34', group:'تسبيح بعد الصلاة', text:'اللهُ أَكْبَر', target:34},
+  {id:'tahlil10', group:'تسبيح بعد الصلاة', text:'لَا إِلَهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', target:10},
+  {id:'istighfar100', group:'أذكار الصباح والمساء', text:'أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ', target:100},
+  {id:'subhan100', group:'أذكار الصباح والمساء', text:'سُبْحَانَ اللهِ وَبِحَمْدِهِ', target:100},
+  {id:'hawla100', group:'أذكار الصباح والمساء', text:'لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ', target:100},
+  {id:'salawat10', group:'أذكار الصباح والمساء', text:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّد', target:10}
+];
+function adhState(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('ask.adhkar') || '{}') || {}; } catch (e) { s = {}; }
+  const today = new Date().toISOString().slice(0, 10);
+  if (s.day !== today) s = { day: today, c: {} };
+  if (!s.c) s.c = {};
+  return s;
+}
+function adhSave(s){ try { localStorage.setItem('ask.adhkar', JSON.stringify(s)); } catch (e) { } }
+function adhCount(id){ return adhState().c[id] || 0; }
+function adhTap(id){
+  const item = ADHKAR.find(x => x.id === id); if (!item) return;
+  const s = adhState();
+  const cur = s.c[id] || 0;
+  if (cur >= item.target) { adhReset(id); return; }
+  s.c[id] = cur + 1; adhSave(s);
+  if (navigator.vibrate) { try { navigator.vibrate(s.c[id] === item.target ? [18, 40, 18] : 12); } catch (e) { } }
+  adhPaint(id);
+  adhPaintTop();
+  if (s.c[id] === item.target) toast('تمّ العدد — تقبّل الله');
+}
+function adhReset(id){
+  const s = adhState(); s.c[id] = 0; adhSave(s); adhPaint(id); adhPaintTop();
+}
+function adhPaint(id){
+  const item = ADHKAR.find(x => x.id === id); if (!item) return;
+  const n = adhCount(id), card = document.getElementById('adh-' + id);
+  if (!card) return;
+  card.querySelector('.adh-num').textContent = n + ' / ' + item.target;
+  card.querySelector('.adh-bar i').style.width = Math.min(100, n / item.target * 100) + '%';
+  card.classList.toggle('done', n >= item.target);
+  card.querySelector('.adh-ok').innerHTML = n >= item.target ? ic('check') + ' تمّ العدد' : 'دوس للعدّ';
+}
+function adhPaintTop(){
+  const s = adhState();
+  const done = ADHKAR.filter(a => (s.c[a.id] || 0) >= a.target).length;
+  const el = document.getElementById('adhTop');
+  if (el) el.innerHTML = '<b>خلصت ' + done + ' من ' + ADHKAR.length + '</b><span class="muted">' + (done === ADHKAR.length ? 'تقبّل الله منك' : 'كمّل — الباقي قليل') + '</span>';
+}
+function viewAdhkar(){
+  const s = adhState();
+  const done = ADHKAR.filter(a => (s.c[a.id] || 0) >= a.target).length;
+  const groups = [];
+  ADHKAR.forEach(a => { if (groups.indexOf(a.group) < 0) groups.push(a.group); });
+  app.innerHTML = '<h2 class="page">الأذكار والعدّاد</h2>'
+    + '<p class="muted">دوس على الذكر كل ما تقوله — العدّاد بيحفظ لوحده، وبيتصفّر مع يوم جديد.</p>'
+    + '<div class="card adh-top" id="adhTop"><b>خلصت ' + done + ' من ' + ADHKAR.length + '</b><span class="muted">' + (done === ADHKAR.length ? 'تقبّل الله منك' : 'كمّل — الباقي قليل') + '</span></div>'
+    + groups.map(g => '<div class="section-title"><h3>' + esc(g) + '</h3></div>'
+        + ADHKAR.filter(a => a.group === g).map(a => {
+            const n = s.c[a.id] || 0, pct = Math.min(100, n / a.target * 100), ok = n >= a.target;
+            return '<div class="card adh' + (ok ? ' done' : '') + '" id="adh-' + a.id + '" onclick="adhTap(\'' + a.id + '\')">'
+              + '<div class="adh-head"><span class="adh-num">' + n + ' / ' + a.target + '</span>'
+              + '<button class="adh-reset" onclick="event.stopPropagation();adhReset(\'' + a.id + '\')">تصفير</button></div>'
+              + '<p class="adh-text">' + esc(a.text) + '</p>'
+              + '<div class="adh-bar"><i style="width:' + pct + '%"></i></div>'
+              + '<div class="adh-ok">' + (ok ? ic('check') + ' تمّ العدد' : 'دوس للعدّ') + '</div></div>';
+          }).join('')).join('')
+    + disclaimer();
+}
+
 function viewSources() {
   app.innerHTML = `<h2 class="page">المصادر والمنهج</h2>
   <p class="muted">التطبيق ده مرجع، مش مفتي. كل معلومة دينية هنا ليها مصدر مذكور، ومفيش جواب بيتألّف.</p>
